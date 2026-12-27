@@ -19,12 +19,13 @@ const deps = [
   'vue',
   'fflate',
   'decimal.js',
+  'driver.js',
   'zod',
 ]
 const licenses = deps
   .map((dep) => {
     const dir = 'node_modules/' + dep + '/'
-    const file = dep === 'decimal.js' ? 'LICENCE.md' : 'LICENSE'
+    const file = dep === 'decimal.js' ? 'LICENCE.md' : dep === 'driver.js' ? 'license' : 'LICENSE'
     return dep + '\n' + readFileSync(dir + file, 'utf8').replaceAll('--', '—')
   })
   .join('\n\n')

@@ -16,6 +16,10 @@ I tillegg til selve tallene du skal føre i skattemeldingen, viser appen en rekk
 
 ## Første gang
 
+En kort omvisning starter første gang du velger tom portefølje, utforsker demoen eller fullfører en import fra startsiden. Velg **Avslutt omvisning** eller trykk Escape for å hoppe over. Nettleseren husker valget. Du kan alltid starte på nytt fra **Brukerveiledning → Start omvisning**. Åpner du en JSON-fil eller gjenoppretter et utkast, starter ingen omvisning automatisk.
+
+Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portefølje. «Lagre fil» vises for å forklare hvordan du tar vare på porteføljen, men kan ikke brukes under omvisningen. Etterpå er du tilbake i din egen portefølje. Er den tom, vises «Slik kommer du i gang» frem til første kjøp.
+
 1. Åpne `ACN-Skatt.html` i en oppdatert nettleser på en datamaskin eller gå til [acnskatt.app](https://acnskatt.app). Velg **Fortsett der du slapp** og finn JSON-filen fra ACN Skatt for å fortsette med en lagret portefølje. Velg **Utforsk demo** hvis du vil se appen med eksempeltall. Har du benyttet min tidligere "skjermingsfradragskalkulator" i form av Excel, kan du importere kjøp derfra med eget valg fra forsiden. Velg **Start tom portefølje** for å starte med blanke ark.
 2. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
 3. Legg inn alle andre kjøp og salg i samme aksjeklasse, også i andre direkte eide depoter. Registrer faktiske salg med pris og gebyr i USD. Legg inn interne flyttinger som «Flytting».
@@ -80,10 +84,6 @@ npm run preview
 `build` bruker Node.js 24 og `npm ci`. Kommandoen `npm run check` kontrollerer formatering og fellesdata, kjører enhetstester og typesjekk og bygger begge utgaver. Deretter kjører Playwright nettlesertestene i Chromium. `deploy` publiserer innholdet i `dist/`. Du finner også HTML-filen i **Artifacts → ACN-Skatt-offline** i den aktuelle kjøringen. GitHub mottar ingen porteføljefiler fra appen.
 
 Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den installerer ingen npm-pakker. Jobben lagrer endringer i `data/acn.json`, `data/usd.json`, `data/renter.json`, `data/utbytter.json` og `data/status.json`. Du trenger ingen egne API-nøkler for denne arbeidsflyten. Kjør `git pull --ff-only` før du starter lokale endringer, siden oppdateringene kan ha lagt til nye commits. Hvis reglene for `main` blokkerer direkte skriving, kan du kjøre `npm run data:update` lokalt og sende endringene i `data/` i en pull request. GitHub [kan deaktivere planlagte kjøringer](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) etter 60 dager uten aktivitet i et offentlig repo.
-
-### Eget domene med Cloudflare og GitHub Pages
-
-TODO
 
 ### Vedlikehold og varsler
 

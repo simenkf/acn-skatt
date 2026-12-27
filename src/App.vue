@@ -3,6 +3,7 @@ import logo from './assets/kurslinje.svg?inline'
 import Disclaimer from './components/Disclaimer.vue'
 import Creator from './components/Creator.vue'
 import { tr } from './lib/i18n'
+import { offerTour } from './lib/tour'
 import { computed, ref, watch } from 'vue'
 import {
   Calculator,
@@ -38,6 +39,8 @@ import {
   missingRounds,
   activeSave,
   entered,
+  tourRequested,
+  touring,
   exitPortfolio,
   temporaryV2A,
   busy,
@@ -109,6 +112,7 @@ watch(
   { immediate: true },
 )
 const file = ref<HTMLInputElement>()
+const examples = computed(() => touring.value || isDemo.value)
 const showYears = computed(() => has.value && ['report', 'shield'].includes(page.value))
 const problem = computed(() => inventory.value.issues[0])
 function open() {
@@ -127,6 +131,15 @@ watch(
   { immediate: true },
 )
 const reload = () => location.reload()
+watch(
+  tourRequested,
+  (requested) => {
+    if (!requested) return
+    tourRequested.value = false
+    offerTour()
+  },
+  { flush: 'post' },
+)
 function showFileMenu() {
   modal.value = 'file'
   menu.value = false
@@ -169,9 +182,9 @@ function showFileMenu() {
           <button class="fileitem" @click="showFileMenu">
             <span class="tile"><HardDrive /></span
             ><span
-              ><strong>{{ isDemo ? tr('Eksempeldata') : fileName || tr('Min portefølje') }}</strong
+              ><strong>{{ examples ? tr('Eksempeldata') : fileName || tr('Min portefølje') }}</strong
               ><small>{{
-                isDemo
+                examples
                   ? tr('Endringer forkastes')
                   : busy
                     ? tr('Lagrer …')
@@ -199,7 +212,7 @@ function showFileMenu() {
               </div>
             </div>
             <div class="flex">
-              <div class="flex history" v-if="undoStack.length || redoStack.length">
+              <div class="flex history" v-if="!touring && (undoStack.length || redoStack.length)">
                 <button
                   class="icon"
                   :aria-label="tr('Angre')"
@@ -229,7 +242,15 @@ function showFileMenu() {
               <span class="divider"></span>
 
               <button class="quiet" @click="open"><FolderOpen />{{ tr('Åpne fil') }}</button>
-              <button v-if="!isDemo" :class="{ primary: dirty }" @click="modal = 'save'" :disabled="busy">
+              <button v-if="touring" data-tour="save" class="primary" aria-disabled="true">
+                <Save />{{ tr('Lagre fil') }}
+              </button>
+              <button
+                v-else-if="!isDemo"
+                :class="{ primary: dirty }"
+                @click="modal = 'save'"
+                :disabled="busy"
+              >
                 <Check v-if="activeSave && !dirty" /><Save v-else />{{
                   busy ? tr('Lagrer …') : activeSave && !dirty ? tr('Lagret') : tr('Lagre fil')
                 }}
@@ -238,11 +259,11 @@ function showFileMenu() {
           </div>
         </header>
         <main id="main" class="container" ref="content" tabindex="-1">
-          <div v-if="isDemo" class="ribbon between wrap">
+          <div v-if="examples" class="ribbon between wrap">
             <span><Info /> {{ tr('Du ser eksempeltall. Endringer lagres ikke.') }}</span
-            ><button class="small" @click="exitPortfolio">{{ tr('Avslutt demo') }}</button>
+            ><button v-if="!touring" class="small" @click="exitPortfolio">{{ tr('Avslutt demo') }}</button>
           </div>
-          <div v-if="dirty && !activeSave && !isDemo" class="save-reminder">
+          <div v-if="dirty && !activeSave && !examples" class="save-reminder">
             <Save /><span>{{ tr('Ulagrede endringer. Husk å lagre JSON-filen før du avslutter.') }}</span
             ><button class="link" @click="modal = 'save'">{{ tr('Lagre nå') }}</button>
           </div>
@@ -300,7 +321,7 @@ function showFileMenu() {
               {{ tr('Se påminnelse') }}
             </button>
           </div>
-          <div v-if="page === 'home' && missingRounds.length && !isDemo" class="between wrap ribbon">
+          <div v-if="page === 'home' && missingRounds.length && !examples" class="between wrap ribbon">
             <span>{{ tr('Mulige manglende ESPP-kjøp ·') }} {{ missingRounds.length }}</span
             ><button class="link" @click="go('trades')">{{ tr('Se kjøpsrunder') }}</button>
           </div>
@@ -308,14 +329,17 @@ function showFileMenu() {
           <Trades v-else-if="page === 'trades'" />
           <section v-else-if="!has" class="card empty-book stack">
             <span class="tile"><ListPlus /></span>
-            <h2>{{ tr('Porteføljen er tom') }}</h2>
-            <p>
-              {{
-                tr(
-                  'Begynn med det første kjøpet ditt. For ESPP holder det å velge dato og oppgi antall aksjer.',
-                )
-              }}
-            </p>
+            <h2>{{ tr('Slik kommer du i gang') }}</h2>
+            <ol class="stack tight">
+              <li>{{ tr('Registrer alle kjøp og eventuelle salg under «Transaksjoner».') }}</li>
+              <li>
+                {{ tr('Vi beregner utbytte, skjerming og gevinst eller tap automatisk.') }}
+              </li>
+              <li>
+                {{ tr('Velg år under «Skattemelding» for å finne tallene du skal føre.') }}
+              </li>
+            </ol>
+            <p>{{ tr('Lagre porteføljen som en JSON-fil og ta vare på den til neste gang.') }}</p>
             <div class="flex wrap">
               <button class="primary" @click="edit()"><Plus />{{ tr('Legg til kjøp') }}</button>
               <button @click="modal = 'batch'"><ListPlus />{{ tr('Flere ESPP-kjøp samtidig') }}</button>
@@ -345,5 +369,5 @@ function showFileMenu() {
   />
   <PatchForm v-if="modal === 'patch'" />
   <FileMenu v-if="modal === 'file' || modal === 'save' || modal === 'unlock'" :key="modal" />
-  <div v-if="message" role="status" class="toast">{{ message }}</div>
+  <div v-if="message && !touring" role="status" class="toast">{{ message }}</div>
 </template>

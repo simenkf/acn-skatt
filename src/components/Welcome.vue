@@ -35,7 +35,13 @@ defineEmits<{ open: [] }>()
           <h1>
             {{ tr('Fra aksjekjøp til') }}<br /><em>{{ tr('skattemelding.') }}</em>
           </h1>
-          <p>{{ tr('Se utbytte, skjerming og skattetall for Accenture-aksjene dine.') }}</p>
+          <p>
+            {{
+              tr(
+                'Registrer kjøp og salg av Accenture-aksjer. Vi beregner tallene du trenger til skattemeldingen.',
+              )
+            }}
+          </p>
         </div>
         <svg class="illustration" viewBox="0 0 470 382" fill="none" aria-hidden="true">
           <defs>
@@ -213,7 +219,7 @@ defineEmits<{ open: [] }>()
       <div class="privacy">
         <ShieldCheck /><span>{{
           tr(
-            'Alt beregnes i nettleseren din. Appen sender verken filer eller porteføljetall til en server.',
+            'Alt beregnes i nettleseren din. Ingen porteføljedata sendes til en server. Du lagrer selv porteføljen i en JSON-fil som du åpner igjen neste gang.',
           )
         }}</span>
       </div>
