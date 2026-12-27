@@ -1,5 +1,5 @@
 import { tr, translatedLabels } from './lib/i18n'
-import { computed, ref, shallowRef, watch } from 'vue'
+import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import {
   blank,
   banks,
@@ -46,9 +46,27 @@ export const pages = translatedLabels({
 })
 export type Page = keyof typeof pages
 export const entered = ref(false)
-export const includePriorSales = ref(false)
-export const temporaryV2A = ref<Set<string>>(new Set())
-export const hasTemporary = computed(() => changes.value.length > 0 || temporaryV2A.value.size > 0)
+export const tourRequested = ref(false)
+export const touring = ref(false)
+const demoYear = 2025
+const portfolio = shallowRef<Book>(blank())
+const patches = shallowRef<Patch[]>([])
+const overrides = ref(new Set<string>())
+export const hasTemporary = computed(() => patches.value.length > 0 || overrides.value.size > 0)
+
+// Only the view uses sample data. File operations and history always use the real portfolio.
+export const book = computed(() => (touring.value ? demo() : portfolio.value))
+function tourSetting<T>(source: Ref<T>, example: () => T) {
+  return computed({
+    get: () => (touring.value ? example() : source.value),
+    set: (value: T) => {
+      if (!touring.value) source.value = value
+    },
+  })
+}
+export const changes = tourSetting(patches, () => [])
+export const temporaryV2A = tourSetting(overrides, () => new Set<string>())
+export const includePriorSales = tourSetting(ref(false), () => false)
 export const page = ref<Page>('home'),
   menu = ref(false)
 export const modal = ref<
@@ -66,8 +84,6 @@ export const modal = ref<
   | 'release'
   | 'lot'
 >('')
-export const book = shallowRef<Book>(blank()),
-  changes = shallowRef<Patch[]>([])
 export const ordered = computed(() => sorted(book.value.trades))
 export const inventory = computed(() => bankHistory(ordered.value))
 export const bankList = computed(() => bankNames(book.value))
@@ -107,7 +123,7 @@ export const reports = computed(() => calculate(book.value, data.value))
 export const deductions = computed(() =>
   reports.value.flatMap((r) => r.payouts.map((p) => deduction(p, book.value, temporaryV2A.value))),
 )
-export const selected = ref(nowYear - 1)
+export const selected = tourSetting(ref(nowYear - 1), () => demoYear)
 export const current = computed(() => reports.value.at(-1))
 export const report = computed(() => reports.value.find((r) => r.y === selected.value) ?? current.value)
 export const has = computed(() => !!book.value.trades.length)
@@ -202,7 +218,7 @@ export function clearDraft() {
 function writeDraft() {
   if (draftEnabled.value && !isDemo.value && !protectedFile.value) {
     try {
-      localStorage.setItem(draftKey, JSON.stringify(book.value))
+      localStorage.setItem(draftKey, JSON.stringify(portfolio.value))
       draft.value = true
     } catch {
       draftEnabled.value = false
@@ -249,7 +265,7 @@ function load(b: Book, filename = '', ref?: FileRef, raw = '', password = '') {
   dirty.value = false
   draftEnabled.value = false
   changes.value = []
-  book.value = b
+  portfolio.value = b
   selected.value = Math.max(nowYear - 1, reports.value[0]?.y ?? 0)
   staged = undefined
   close()
@@ -259,7 +275,8 @@ export function reset(example = false) {
   if (!canReplace()) return
   load(example ? demo() : blank())
   isDemo.value = example
-  if (example) selected.value = 2025
+  if (example) selected.value = demoYear
+  tourRequested.value = true
 }
 export function exitPortfolio() {
   if (!canReplace()) return
@@ -337,11 +354,11 @@ async function autoSave() {
   busy.value = true
   try {
     while (dirty.value && activeSave.value && handle) {
-      const snapshot = book.value
+      const snapshot = portfolio.value
       const raw = await serialize(snapshot, pass)
       await write(handle, raw, lastRaw)
       lastRaw = raw
-      if (book.value === snapshot) dirty.value = false
+      if (portfolio.value === snapshot) dirty.value = false
     }
   } catch (e) {
     handle = undefined
@@ -356,26 +373,27 @@ async function autoSave() {
 export const undoStack = shallowRef<Book[]>([])
 export const redoStack = shallowRef<Book[]>([])
 export function stepHistory(undo: boolean) {
-  if (modal.value) return
+  if (modal.value || touring.value) return
   const from = undo ? undoStack : redoStack,
     to = undo ? redoStack : undoStack
   const prev = from.value.at(-1)
   if (!prev) return
-  to.value = [...to.value, book.value]
+  to.value = [...to.value, portfolio.value]
   from.value = from.value.slice(0, -1)
   commit(prev, undo ? tr('Endringen er angret.') : tr('Endringen er gjort om.'), true)
 }
 export function commit(next: Book, text = '', replay = false) {
   const b = validate(next)
   if (!replay) {
-    undoStack.value = [...undoStack.value.slice(-29), book.value]
+    undoStack.value = [...undoStack.value.slice(-29), portfolio.value]
     redoStack.value = []
   }
   if (!entered.value) {
     entered.value = true
+    tourRequested.value = true
     go('home')
   }
-  book.value = b
+  portfolio.value = b
   if (!reports.value.some((r) => r.y === selected.value)) selected.value = current.value?.y ?? nowYear - 1
   close()
   if (text) toast(text)
@@ -385,8 +403,10 @@ export function commit(next: Book, text = '', replay = false) {
   void autoSave()
 }
 export function setTrades(trades: Trade[], message: string) {
-  const skipped = book.value.skipped?.filter((d) => !trades.some((t) => t.day === d && t.kind === 'espp'))
-  commit({ ...book.value, trades, skipped }, message)
+  const skipped = portfolio.value.skipped?.filter(
+    (d) => !trades.some((t) => t.day === d && t.kind === 'espp'),
+  )
+  commit({ ...portfolio.value, trades, skipped }, message)
 }
 export const canWriteCurrent = ref(false)
 export function stopAuto() {
@@ -398,9 +418,9 @@ export async function save(
   mode: 'choose' | 'current' | 'download',
   auto: boolean,
 ) {
-  if (busy.value || isDemo.value) return
+  if (busy.value || isDemo.value || touring.value) return
   busy.value = true
-  const snapshot = book.value
+  const snapshot = portfolio.value
   try {
     const name = fileName.value.replace(/\.json$/i, '') || 'ACN-' + today
     const target =
@@ -459,13 +479,13 @@ export async function save(
         confirm(tr('Det ligger et eldre, ukryptert utkast i denne nettleseren. Vil du slette det?')))
     )
       clearDraft()
-    if (snapshot === book.value) dirty.value = false
+    if (snapshot === portfolio.value) dirty.value = false
     close()
   } catch (e) {
     issue(e)
   } finally {
     busy.value = false
-    if (snapshot !== book.value && dirty.value && handle && activeSave.value) void autoSave()
+    if (snapshot !== portfolio.value && dirty.value && handle && activeSave.value) void autoSave()
   }
 }
 // Dates are fixed when the page loads, so every calculation uses the same day.

@@ -2,7 +2,7 @@
 import { tr } from '../lib/i18n'
 import { computed, ref, watch } from 'vue'
 import { Plus, Table2, FileSpreadsheet, ListPlus, Pencil, Search, ArrowLeftRight, Minus } from '@lucide/vue'
-import { book, data, edit, modal, reports, isDemo, viewLot } from '../state'
+import { book, data, edit, modal, reports, isDemo, touring, viewLot } from '../state'
 import { basis } from '../lib/engine'
 import {
   date,
@@ -48,9 +48,11 @@ function amount(t: Trade) {
     <div class="flex wrap trade-actions">
       <button class="primary" @click="edit()"><Plus />{{ tr('Legg til kjøp') }}</button>
       <button @click="modal = 'batch'"><ListPlus />{{ tr('Flere ESPP-kjøp samtidig') }}</button
-      ><button v-if="!isDemo" @click="modal = 'excel'">
+      ><button v-if="!isDemo || touring" @click="modal = 'excel'">
         <FileSpreadsheet />{{ tr('Tidligere kalkulator') }}</button
-      ><button v-if="!isDemo" @click="modal = 'table'"><Table2 />{{ tr('Excel eller CSV') }}</button>
+      ><button v-if="!isDemo || touring" @click="modal = 'table'">
+        <Table2 />{{ tr('Excel eller CSV') }}
+      </button>
       <button @click="modal = 'paste'">{{ tr('Lim inn kjøp') }}</button><button @click="edit('sale')">
         <Minus />{{ tr('Registrer salg') }}</button
       ><button @click="edit('move')"><ArrowLeftRight />{{ tr('Flytt aksjer') }}</button>

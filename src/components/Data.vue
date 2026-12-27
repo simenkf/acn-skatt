@@ -2,6 +2,7 @@
 import FieldGuide from './FieldGuide.vue'
 import FileExample from './FileExample.vue'
 import { tr, translatedLabels } from '../lib/i18n'
+import { startTour } from '../lib/tour'
 
 import { ref, computed } from 'vue'
 import { Pencil, Plus, Undo2, ArrowUpRight } from '@lucide/vue'
@@ -48,7 +49,10 @@ const gaps = computed(() => [
 <template>
   <section class="stack" v-if="page === 'help'">
     <div class="card stack">
-      <h2>{{ tr('Fra første kjøp til skattemeldingen') }}</h2>
+      <div class="between wrap">
+        <h2>{{ tr('Fra første kjøp til skattemeldingen') }}</h2>
+        <button @click="startTour">{{ tr('Start omvisning') }}</button>
+      </div>
       <p>
         {{
           tr(

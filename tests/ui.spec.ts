@@ -13,7 +13,88 @@ async function launch(page: Page, direct = false) {
     })
   await page.goto(url)
   await expect(page.locator('.welcome')).toBeVisible()
+  await page.evaluate(() => localStorage.setItem('acn-tour-seen', '1'))
 }
+test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 720 })
+  await page.goto(url)
+  await button(page, 'Start tom portefølje').click()
+  for (const target of [
+    '[data-tour="save"]',
+    '.trade-actions',
+    '.heroStats',
+    '.pagehead',
+    'header .mobile',
+  ]) {
+    await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
+    await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
+    if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('132 aksjer')
+    if (target === '.pagehead') await expect(page.locator('.reportrow').first()).toBeVisible()
+    if (target === 'header .mobile') {
+      await expect(page.locator('.acn-tour')).toContainText('Innsikt og verktøy')
+      await expect(page.locator('.acn-tour')).toContainText('Brukerveiledning')
+    }
+    await button(page, target === 'header .mobile' ? 'Ferdig' : 'Neste').click()
+  }
+  await expect(page.locator('.empty-book')).toBeVisible()
+  await expect(page.locator('.heroStats')).toHaveCount(0)
+  await button(page, 'Flere ESPP-kjøp samtidig').click()
+  await expect(page.locator('dialog')).toBeVisible()
+  await page.reload()
+  await page.locator('.demo').click()
+  await expect(page.locator('.heroStats')).toBeVisible()
+  await expect(page.locator('.acn-tour')).toHaveCount(0)
+})
+test('omvisningen følger synlig navigasjon når skjermbredden endres', async ({ page }) => {
+  await page.goto(url)
+  await page.locator('.demo').click()
+  for (let i = 1; i < 5; i++) await button(page, 'Neste').click()
+  await expect(page.locator('nav.driver-active-element')).toBeInViewport()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect(page.locator('header .mobile.driver-active-element')).toBeInViewport()
+  await button(page, 'Ferdig').click()
+  await expect(page.locator('.acn-tour')).toHaveCount(0)
+})
+test('omvisning i liggende mobilvisning dekker ikke det fremhevede området', async ({ page }) => {
+  await page.setViewportSize({ width: 568, height: 320 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto(url)
+  await page.locator('.demo').click()
+  for (let i = 1; i <= 5; i++) {
+    await expect(page.locator('.driver-popover-progress-text')).toHaveText(`${i} / 5`)
+    await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
+    await expect
+      .poll(async () => {
+        const target = await page.locator('.driver-active-element').boundingBox()
+        const bubble = await page.locator('.acn-tour').boundingBox()
+        return target && bubble && target.y + target.height <= bubble.y
+      })
+      .toBe(true)
+    await button(page, i === 5 ? 'Ferdig' : 'Neste').click()
+  }
+})
+test('demo viser beregninger og skattemelding, Escape huskes', async ({ page }) => {
+  await page.goto(url)
+  await page.locator('.lang').click()
+  await page.locator('.demo').click()
+  await expect(page.locator('.acn-tour')).toContainText('sample data')
+  await expect(button(page, 'Save file')).toBeDisabled()
+  await button(page, 'Next').click()
+  await expect(page.locator('.trade-actions')).toBeVisible()
+  await button(page, 'Previous').click()
+  await expect(page.locator('.acn-tour')).toContainText('sample data')
+  for (const target of ['.trade-actions', '.heroStats', '.reportrow']) {
+    await button(page, 'Next').click()
+    await expect(page.locator(target).first()).toBeVisible()
+  }
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.heroStats')).toBeVisible()
+  await expect(button(page, 'Save file')).toHaveCount(0)
+  await page.reload()
+  await page.locator('.demo').click()
+  await expect(page.locator('.heroStats')).toBeVisible()
+  await expect(page.locator('.acn-tour')).toHaveCount(0)
+})
 function sheet() {
   const doc = (text: string) => strToU8('<?xml version="1.0" encoding="UTF-8"?>' + text)
   const row = (n: number, ticker: string, qty: number) =>
@@ -49,6 +130,7 @@ function sheet() {
 }
 test('filimport med duplikat, annet selskap og ugyldig antall', async ({ page }) => {
   await launch(page)
+  await page.evaluate(() => localStorage.removeItem('acn-tour-seen'))
   await button(page, 'Tidligere kalkulator').click()
   await page
     .locator('dialog input[type=file]')
@@ -61,6 +143,9 @@ test('filimport med duplikat, annet selskap og ugyldig antall', async ({ page })
   await page.getByLabel('Bank rad 6').fill('DNB')
   await page.getByLabel('Pris rad 6').fill('150')
   await button(page, 'Legg til 1 kjøp').click()
+  await expect(page.locator('.acn-tour')).toContainText('JSON-fil')
+  await expect(page.locator('.heroStats')).toContainText('132 aksjer')
+  await button(page, 'Avslutt omvisning').click()
   await expect(page.locator('.heroStats')).toContainText('6 aksjer')
 })
 test('åpner en lokal, reell arbeidsbok når ACN_EXCEL er satt', async ({ page }) => {
@@ -269,6 +354,7 @@ test('samme applikasjon på en GitHub Pages-lignende undermappe', async ({ page 
     ).toBe(true)
     await page.getByRole('dialog').getByRole('button').first().click()
     await page.locator('.demo').click({ timeout: 5000 })
+    await button(page, 'Avslutt omvisning').click()
     await page.locator('[href="#report"]').click()
     await expect(page.locator('.reportrow')).toHaveCount(8)
     expect(browserErrors).toEqual([])
