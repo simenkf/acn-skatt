@@ -2,6 +2,7 @@
 import logo from './assets/kurslinje.svg?inline'
 import Disclaimer from './components/Disclaimer.vue'
 import Creator from './components/Creator.vue'
+import Donation from './components/Donation.vue'
 import { tr } from './lib/i18n'
 import { offerTour } from './lib/tour'
 import { computed, ref, watch } from 'vue'
@@ -350,7 +351,7 @@ function showFileMenu() {
           <Home v-else-if="page === 'home'" />
           <Annual v-else />
           <footer>
-            <div class="footer-info"><Creator /><Disclaimer /></div>
+            <div class="footer-info"><Creator /><Donation /><Disclaimer /></div>
             <div class="footer-tools">
               <span><LockKeyhole />{{ tr('Tallene dine behandles lokalt') }}</span
               ><Version />

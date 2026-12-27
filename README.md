@@ -103,6 +103,8 @@ Versjonen hentes fra `package.json`. Behold 1.0.0 frem til lansering. Ved senere
 
 ## Kontakt og ansvar
 
+ACN Skatt er og forblir gratis. Etter at du har åpnet en portefølje, kan du velge **Spander en kaffe** i bunnteksten for å vise og kopiere Vipps-nummeret. Bidrag er helt frivillige. Nummeret vises først ved klikk, noe som begrenser enkel automatisk innsamling, men ikke hindrer målrettet uthenting. [Vipps-logoen](https://upload.wikimedia.org/wikipedia/commons/b/b9/Vipps_rgb_orange_pos.svg) følger med appen og lastes ikke fra nettet ved bruk.
+
 ACN Skatt er et selvstendig prosjekt laget av Simen Keiland Fondevik. Klikk på navnet i bunnteksten for å åpne en tom e-post i ditt eget e-postprogram. Adressen settes sammen først når du klikker. Dette begrenser enkel automatisk innsamling, men kan ikke garantere at adressen forblir ukjent. Appen legger ikke ved porteføljedata. Unngå å sende personlige filer eller skattetall når du ber om hjelp, med mindre du ønsker det.
 
 Les **Ansvarsfraskrivelse** i bunnteksten eller ved tallene under **Skattemelding**. Appen er laget etter beste evne og brukes av utvikleren selv. Du må kontrollere opplysningene mot dine egne bilag og Skatteetatens veiledning.
