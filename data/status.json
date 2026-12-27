@@ -2,28 +2,28 @@
   "baseline": "2026-12-25",
   "sources": {
     "currency": {
-      "latest": "2026-12-23",
-      "checked": null,
-      "attempt": null,
-      "failures": 0
+      "attempt": "2026-12-27",
+      "checked": "2026-12-27",
+      "failures": 0,
+      "latest": "2026-12-23"
     },
     "rates": {
-      "latest": "2025",
-      "checked": null,
-      "attempt": null,
-      "failures": 0
+      "attempt": "2026-12-27",
+      "checked": "2026-12-27",
+      "failures": 0,
+      "latest": "2025"
     },
     "stock": {
-      "latest": "2026-12-24",
-      "checked": null,
-      "attempt": null,
-      "failures": 0
+      "attempt": "2026-12-27",
+      "checked": "2026-12-27",
+      "failures": 0,
+      "latest": "2026-12-24"
     },
     "payouts": {
-      "latest": "2027-02-12",
-      "checked": null,
-      "attempt": null,
-      "failures": 0
+      "attempt": "2026-12-27",
+      "checked": "2026-12-27",
+      "failures": 0,
+      "latest": "2027-02-12"
     }
   },
   "history": []
