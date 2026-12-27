@@ -15,6 +15,33 @@ async function launch(page: Page, direct = false) {
   await expect(page.locator('.welcome')).toBeVisible()
   await page.evaluate(() => localStorage.setItem('acn-tour-seen', '1'))
 }
+test('Vipps-nummer vises bare etter et brukerklikk i bunnteksten', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 720 })
+  await launch(page)
+  const donate = button(page, 'Spander en kaffe')
+  await expect(donate).toHaveCount(0)
+  await button(page, 'Start tom portefølje').click()
+  await donate.dispatchEvent('click')
+  await expect(page.locator('dialog')).toHaveCount(0)
+  const before = await page.content()
+  await donate.click()
+  const dialog = page.getByRole('dialog', { name: 'Spander en kaffe' })
+  const formatted = await dialog.getByText(/^\d{2}( \d{2}){3}$/).innerText()
+  const phone = formatted.replaceAll(' ', '')
+  expect(before).not.toContain(phone)
+  expect(before).not.toContain(formatted)
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: (text: string) => sessionStorage.setItem('clipboard', text) },
+    })
+  })
+  await button(page, 'Kopier nummer').click()
+  await expect(button(page, 'Kopiert')).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('clipboard'))).toBe(phone)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  expect(await page.content()).not.toContain(formatted)
+})
 test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 720 })
   await page.goto(url)

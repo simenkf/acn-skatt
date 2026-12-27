@@ -540,6 +540,7 @@ main footer {
   column-gap: 5px;
 }
 .creator button.link,
+button.link.donation,
 button.link.disclaimer {
   font-size: inherit;
   font-weight: 580;
@@ -549,12 +550,14 @@ button.link.disclaimer {
   min-height: 0;
   padding: 4px 0;
 }
-.creator .link svg.lucide {
+.creator .link svg.lucide,
+.donation svg.lucide {
   width: 14px;
   height: 14px;
   color: var(--muted);
 }
 .creator button.link:hover,
+button.link.donation:hover,
 button.link.disclaimer:hover {
   color: var(--purple);
   text-decoration: underline;
