@@ -1,18 +1,30 @@
 # ACN Skatt 1.0.0
 
-Lokal aksjeoversikt på norsk og engelsk for personer som eier Accenture plc Class A (NYSE ACN) direkte. Vue 3, TypeScript og Vite. Kan kjøres som én HTML-fil eller deles via GitHub Pages. Ingen server, konto, API-nøkler, analytikk eller integrasjon mot UBS.
+Hei! Dette er en app som gjør alle utregninger for accenture-aksjer knyttet til skattemeldinge din. Det meste som skal rapporteres, som beholdning og mottatt utbytte, er veldig rett frem. Samtidig er det enkelte ting som er svært krevende å regne ut manuelt, som skjermingsfradrag. Dessverre er det ikke lov å la være benytte skjerming for å "spare det" til realisering (salg), så om du ikke fører skjerming får du glipp av potensielt mange tusen kroner.
+
+Appen er en webapp som kjører lokalt i neddleseren din. Ingen data sendes noe sted. Appen er skreddersydd for ESPP-aksjer i Accenture, men du kan også orkestrere eventuelle andre Accenture-aksjer du har kjøpt (som reinvestert utbytte).
+
+Appen er deloyed til [acnskatt.app](https://acnskatt.app). Den blir mandager og fredager oppdatert med nye aksjekurser, valutakurser og andre felles data. Om du ønsker kjøre appen lokalt i stedet (fordi du ikke stoler på ingen data blir sendt) kan du spinne opp appen lokalt eller produsere `Acn-Skatt.html`-artifaktet og åpne i en nettleser.
+
+## Hvordan fungerer det?
+
+Til tross for at enkelte bergninger er svært krevende å gjøre for hånd, er det meste av tall som inngår felles; skjermingsrente, valutakurser, aksjjekurser, utbyttedatoer, utbyttesatser, osv. Det betyr at gitt alle datoer du har kjøpt Accenture-aksjer, og hvor mange aksjer som ble kjøpt den datoen, (pluss eventuelel salg) kan alt annet regnes ut autoamtisk med en felles beregningsmotor. Det er det denne appen gjør.
+
+Appen leser (eller første gangen; oppretter) en json-fil som holder oversikt over dine kjøp, salg, og andre parametere av relevans (eksempelvis når du har hatt aktivt V2A). Dette er din fil, og du lagrer den hos deg der du larer viktige filer. Når skattemeldingen kommer, åpner du filen i ACN Skatt, legger til hvor mange kjøp du gjorde de to siste ESPP-rundene, og ser da alle tall du skal kopiere og lime inn i skattemeldingen. Husk lagre og ta vare på den oppdaterte filen med de siste kjøpene!
+
+I tillegg til selve tallene du skal føre i skattemeldingen, viser appen en rekke andre datapunkter og visualiseringer, som total avkastning over tid, penger spart med V2A, osv.
 
 ## Første gang
 
-1. Åpne `ACN-Skatt.html` i en oppdatert nettleser på en datamaskin eller gå til nettstedet. Velg **Fortsett der du slapp** og finn JSON-filen fra ACN Skatt for å fortsette med en lagret portefølje. Velg **Utforsk demo** hvis du vil se appen med eksempeltall.
-2. Velg **Start tom portefølje** for å føre egne handler. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
+1. Åpne `ACN-Skatt.html` i en oppdatert nettleser på en datamaskin eller gå til [acnskatt.app](https://acnskatt.app). Velg **Fortsett der du slapp** og finn JSON-filen fra ACN Skatt for å fortsette med en lagret portefølje. Velg **Utforsk demo** hvis du vil se appen med eksempeltall. Har du benyttet min tidligere "skjermingsfradragskalkulator" i form av Excel, kan du importere kjøp derfra med eget valg fra forsiden. Velg **Start tom portefølje** for å starte med blanke ark.
+2. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
 3. Legg inn alle andre kjøp og salg i samme aksjeklasse, også i andre direkte eide depoter. Registrer faktiske salg med pris og gebyr i USD. Legg inn interne flyttinger som «Flytting».
-4. Velg **Lagre fil** og ta vare på den nyeste `.json`-filen i en privat mappe utenfor Git-prosjektet, for eksempel i iCloud Drive eller OneDrive. Når bare du har tilgang til mappen, er lagring uten passord enklest. Safari laster ned en ny kopi hver gang. Åpne siste versjon neste gang.
-5. Velg **Skattemelding** og riktig år. Sammenlign med årsoppgaver og det som allerede står i skattemeldingen. Sjekk særlig beløp for norske banker, ansattefordeler og kildeskatt. Bruk «Skriv ut / PDF» til å dokumentere beregningen.
+4. Velg **Lagre fil** og ta vare på den nyeste `.json`-filen i en privat mappe utenfor Git-prosjektet, for eksempel i iCloud Drive eller OneDrive. Når bare du har tilgang til mappen, er lagring uten passord enklest. Åpne siste versjon neste gang.
+5. Velg **Skattemelding** og riktig år. Her står alle tall som skal føres i skattemeldingen når de ikke er ført der autoamtisk. Bruk «Skriv ut / PDF» om du vil ta vare på beregningene som ligger til grunn, uten å gå tilbake til appen.
 
 ### Import av kjøp
 
-- **Tidligere kalkulator** henter kjøpsdato, antall, ticker og eventuelt notat fra arket «Transjer» i den tidligere skjermingskalkulatoren.
+- **Tidligere kalkulator** henter kjøpsdato, antall, ticker og eventuelt notat fra arket «Transjer» i den tidligere skjermingskalkulatoren (Excel-fil).
 - **Excel eller CSV** leser kolonne A (dato) og B (antall hele aksjer) i første ark av en `.xlsx` eller to kolonner i en `.csv`. Det er valgfritt med overskrifter. Før eksempelvis `01.05.2024;12` eller `2024-05-01,12`. Du kan også bruke tabulator. Skriv antall uten punktum eller komma, for eksempel `1000`. Hvis kalkulatoren ikke kan leses, kan du kopiere bare dato og antall til en slik fil.
 - Kontroller radene før du bekrefter. Vanlige kjøpsrunder forhåndsvelges som ESPP i UBS. Datoer utenom rundene og mulige duplikater må velges manuelt. Bruk **Rediger type og bank** ved avvik. Oppgi pris eller dokumentert inngangsverdi når kjøpstypen krever det.
 
@@ -20,7 +32,7 @@ Importen foregår lokalt og leser også skjulte rader. Lagrede celleverdier bruk
 
 **Kan ikke åpne JSON-filen?** Ved feil vises et eksempel ved siden av filen, med feltforklaringer og mulighet for å laste ned valgt eksempel. **Enkelt** viser to ESPP-kjøp. **Fullstendig** viser også de andre kjøpstypene, vanlig salg, delsalg med fordeling mellom kjøp fra samme dag, flytting, V2A, en utelatt kjøpsrunde og manuell fordeling av en utbetaling. Bruk snarveiene under eksemplet for å se de aktuelle linjene. Store filer vises som utdrag. Rett en kopi av originalen. Ved feil passord vises ikke porteføljeinnholdet. Du kan også slå opp alle feltene under **Brukerveiledning → Hva betyr feltene i JSON-filen?**
 
-**Sammenligning med andre beregninger** ligger under «Kurser og satser → ESPP → Prøv sluttkurs». Det velger sluttkurs på de registrerte ESPP-datoene midlertidig. Ordinære kjøp og dokumenterte inngangsverdier beholdes. Sammenlign gjerne årene kronologisk i tabellen «Skjerming → Historikk i kroner». Sjekk den første transjen som avviker. Sammenlign handelsdag, kursgrunnlag, USD/NOK, utbyttesatser og avrunding. Sjekk tallene mot dokumentasjon fra arbeidsgiver og bank.
+**Sammenligning med andre beregninger** ligger under «Kurser og satser → ESPP → Prøv sluttkurs». Det velger sluttkurs på de registrerte ESPP-datoene midlertidig. Standard er at snittet mellom dagens lave og høye kurs brukes som aksjekurs på kjøpsdato for ESPP, da det er dette som blir benyttet i i ESPP-programmet. Ordinære kjøp og dokumenterte inngangsverdier beholdes. Du kan midlertidig bytte til sluttkurs for dagen for å sammenlikne tallene med den tidligere (Excel) skerjmingskalkulatoren, da den (feilaktig) benyttet sluttkurs. Sammenlign gjerne årene kronologisk i tabellen «Skjerming → Historikk i kroner». Sjekk den første transjen som avviker. Sammenlign handelsdag, kursgrunnlag, USD/NOK, utbyttesatser og avrunding. Sjekk tallene mot dokumentasjon fra arbeidsgiver og bank.
 
 ## Funksjoner i 1.0.0
 
@@ -54,32 +66,7 @@ npm run preview
 - `artifacts/ACN-Skatt.html` er én komplett frakoblet versjon med ikoner, skrifter og fellesdata. Åpne den med dobbeltklikk. Den må byttes ut for å få nye fellesdata. Bruk samme private porteføljefil i nyere versjoner.
 - Produksjonsbygget avviser nettverkskall fra appen med Content Security Policy. Vanlig sideinnlasting henter statiske filer. Lenker til ekstern dokumentasjon åpnes på ditt initiativ. Utviklingsserveren har Vites vanlige direkteoppdatering.
 
-## Publiser med GitHub Pages
-
-### Før første push
-
-1. Pakk ut hele arkivet. Bruk mappen `acn-skatt` med `package.json`, `.gitignore` og `.github/workflows/pages.yml` i roten. Sørg for at de skjulte filene blir med.
-2. Opprett et tomt repo på GitHub med navnet `acn-skatt` og la README, lisens og .gitignore stå tomme. [GitHub Free støtter Pages fra offentlige repoer](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site). Et privat repo krever en plan som støtter Pages fra private repoer. Regn med at et publisert Pages-nettsted er offentlig selv om repoet er privat.
-3. Hold porteføljefiler, regneark, kvitteringer og rapporter utenfor prosjektet. Kontroller `git status` før du committer. Avklar at du kan dele kursdataene i [data/README.md](data/README.md) med den tiltenkte målgruppen.
-4. Vil du holde e-postadressen din ute av Git-historikken, kan du bruke [GitHubs noreply-adresse](https://docs.github.com/en/account-and-profile/how-tos/email-preferences/setting-your-commit-email-address). Kopier den fra **Settings → Emails** på GitHub-kontoen din. Kjør `git config user.email "DIN-NOREPLY-ADRESSE"` etter `git init` og før første commit. Dette gjelder bare dette repoet.
-
-Bytt ut `BRUKERNAVN` med eieren av repoet. Kjør kommandoene fra prosjektmappen.
-
-```sh
-git init -b main
-git add .
-git status --short
-git commit -m "Første versjon av ACN Skatt"
-git remote add origin https://github.com/BRUKERNAVN/acn-skatt.git
-git push -u origin main
-```
-
-### Første publisering
-
-1. Gå til **Settings → Pages → Build and deployment** i repoet. Sett **Source** til **GitHub Actions**. Arbeidsflyten er allerede definert i [pages.yml](.github/workflows/pages.yml). Hopp over forslag om å opprette en ny arbeidsflyt. Du trenger ingen egen `gh-pages`-gren eller lokalt bygg.
-2. Se etter **ACN Skatt** under **Actions**. Første push kan ha rukket å starte publisering før Pages var aktivert. Hvis `deploy` allerede er grønn, åpner du lenken fra den jobben. Ellers velger du [Run workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), velger `main` og fjerner haken for **Hent ferske fellesdata før bygging**. Velg **Run workflow**. Da kan du teste akkurat de dataene som fulgte med ZIP-filen uavhengig av om eksterne kilder svarer.
-3. Åpne nettstedet fra `deploy`, normalt `https://BRUKERNAVN.github.io/acn-skatt/`. Velg **Utforsk demo**, sjekk **Skattemelding**, og last ned den frakoblede utgaven fra bunnteksten. Prøv å åpne filen uten nett.
-4. Når publiseringen fungerer, kan du kjøre samme arbeidsflyt med haken på. Sjekk sammendraget for resultatet fra hver datakilde.
+## Deployment og GitHub Actions
 
 ### Hva GitHub Actions gjør
 
@@ -96,23 +83,7 @@ Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den install
 
 ### Eget domene med Cloudflare og GitHub Pages
 
-Du kan bruke et domene hos Cloudflare og la GitHub Pages stå for webhotellet og HTTPS. Her bruker vi `acnskatt.app` som eksempel. Bytt ut navnet med domenet du eier. Vite bruker relative stier, så samme bygg fungerer både under en undermappe og på domenets rot.
-
-1. Registrer domenet og kontroller at DNS-sonen er aktiv i Cloudflare. Hvis nettstedet allerede brukes, be brukerne lagre en oppdatert JSON-fil først. Valgfrie nettleserutkast er knyttet til den gamle nettadressen. Den private filen kan åpnes på begge adresser.
-2. [Bekreft eierskapet hos GitHub](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages) under **Settings → Pages** på kontoen eller organisasjonen som eier repoet. Legg til domenet, opprett TXT-posten GitHub viser under **DNS → Records** hos Cloudflare og trykk **Verify** i GitHub. Behold TXT-posten.
-3. Gå deretter til **repoets Settings → Pages → Custom domain**. Skriv `acnskatt.app` uten protokoll, skråstrek eller reponavn og trykk **Save**. Gjør dette før du peker trafikken mot GitHub. Du trenger ingen `CNAME`-fil med den inkluderte arbeidsflyten.
-4. Legg inn følgende DNS-poster hos Cloudflare. Velg **DNS only** (grå sky) for hver av dem. Erstatt `BRUKERNAVN` med brukeren eller organisasjonen som eier repoet. Sjekk for motstridende poster på `@` og `www`. Unngå jokertegn.
-
-| Type  | Navn  | Verdi                  |
-| ----- | ----- | ---------------------- |
-| A     | `@`   | `185.199.108.153`      |
-| A     | `@`   | `185.199.109.153`      |
-| A     | `@`   | `185.199.110.153`      |
-| A     | `@`   | `185.199.111.153`      |
-| CNAME | `www` | `BRUKERNAVN.github.io` |
-
-5. Vent til GitHub har verifisert DNS og gjort sertifikatet klart. Velg **Enforce HTTPS** i repoets Pages-innstillinger når valget er tilgjengelig. Det kan ta opptil 24 timer. [Nettlesere krever HTTPS for .app](https://www.cloudflare.com/application-services/products/registrar/buy-app-domains/). Test både rotadressen og `www` før du deler lenken. Se [GitHubs DNS-instruksjoner](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) og [Cloudflares proxyinnstillinger](https://developers.cloudflare.com/dns/proxy-status/).
-6. For å få en lenke til nyeste utgave i den frakoblede appen, legg til [repository-variabelen](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables) `ACN_PUBLIC_URL` under **Settings → Secrets and variables → Actions → Variables → New repository variable**. Bruk `https://acnskatt.app/` eller den fulle Pages-adressen med undermappe. Kjør arbeidsflyten på nytt uten dataoppdatering. Dette er valgfritt og endrer bare lenken i nye bygg.
+TODO
 
 ### Vedlikehold og varsler
 
@@ -132,13 +103,13 @@ Versjonen hentes fra `package.json`. Behold 1.0.0 frem til lansering. Ved senere
 
 ## Kontakt og ansvar
 
-ACN Skatt er et selvstendig prosjekt laget av Simen Keiland Fondevik. Klikk på navnet i bunnteksten for å åpne en tom e-post i ditt eget e-postprogram. Adressen settes sammen først når du klikker. Dette begrenser enkel automatisk innsamling, men kan ikke garantere at adressen forblir ukjent. Appen legger ikke ved porteføljedata. Unngå å sende personlige filer eller skattetall når du ber om hjelp.
+ACN Skatt er et selvstendig prosjekt laget av Simen Keiland Fondevik. Klikk på navnet i bunnteksten for å åpne en tom e-post i ditt eget e-postprogram. Adressen settes sammen først når du klikker. Dette begrenser enkel automatisk innsamling, men kan ikke garantere at adressen forblir ukjent. Appen legger ikke ved porteføljedata. Unngå å sende personlige filer eller skattetall når du ber om hjelp, med mindre du ønsker det.
 
 Les **Ansvarsfraskrivelse** i bunnteksten eller ved tallene under **Skattemelding**. Appen er laget etter beste evne og brukes av utvikleren selv. Du må kontrollere opplysningene mot dine egne bilag og Skatteetatens veiledning.
 
 ## Skattemodell og avgrensninger
 
-Beregningen er et kontrollgrunnlag for personlige skattytere bosatt i Norge. Den forutsetter hele ACN-aksjer, komplett historikk og ordinære, direkte eide depoter. ASK, kapitalforsikring, selskapseie, gave/arv, inn- og utflytting, omorganisering, andre aksjeklasser og brøkdeler krever egen behandling. Ved historikk før Accenture plc i 2009 vises varsel. Før 2006 kreves dokumentert overgangsverdi. Appen fastsetter ikke kontinuitet, historisk RISK eller skatt ved det tidligere aksjebyttet.
+Beregningen er et kontrollgrunnlag for personlige skattytere bosatt i Norge. Den forutsetter hele ACN-aksjer, komplett historikk (eller at du starter med "blanke ark") og ordinære, direkte eide depoter. ASK, kapitalforsikring, selskapseie, gave/arv, inn- og utflytting, omorganisering, andre aksjeklasser og brøkdeler krever egen behandling. Ved historikk før Accenture plc i 2009 vises varsel. Før 2006 kreves dokumentert overgangsverdi. Appen fastsetter ikke kontinuitet, historisk RISK eller skatt ved det tidligere aksjebyttet.
 
 Appen bruker beholdningen rett før ex-dagen. Utbetalingsdatoen bestemmer valutakurs og hvilket år beløpet vises i. Modellen forutsetter at ex-dato og betaling faller i samme kalenderår.
 
