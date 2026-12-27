@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Copy, Heart } from '@lucide/vue'
+import { Check, Copy, Heart } from '@lucide/vue'
 import { ref } from 'vue'
 import vipps from '../assets/vipps.svg'
 import { tr } from '../lib/i18n'
@@ -39,16 +39,51 @@ async function copy() {
             )
           }}
         </p>
-        <div class="between wrap">
+        <div class="vipps-row">
           <img :src="vipps" alt="Vipps" width="72" />
-          <strong>{{ phone.match(/../g)?.join(' ') }}</strong>
-          <button type="button" @click="copy">
-            <Copy aria-hidden="true" /><span aria-live="polite">{{
-              copied ? tr('Kopiert') : tr('Kopier nummer')
-            }}</span>
-          </button>
+          <div class="vipps-number">
+            <strong>{{ phone.match(/../g)?.join(' ') }}</strong>
+            <button
+              type="button"
+              class="icon"
+              :title="copied ? tr('Kopiert') : tr('Kopier nummer')"
+              @click="copy"
+            >
+              <Check v-if="copied" aria-hidden="true" />
+              <Copy v-else aria-hidden="true" />
+            </button>
+          </div>
         </div>
       </div>
     </Dialog>
   </Teleport>
 </template>
+
+<style scoped>
+.vipps-row,
+.vipps-number {
+  display: flex;
+  align-items: center;
+}
+.vipps-row {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.vipps-number {
+  gap: 4px;
+  white-space: nowrap;
+  /* Align with the logo lettering, excluding the descenders on the two p's. */
+  transform: translateY(-2px);
+}
+.vipps-number strong {
+  font-size: 18px;
+  line-height: 1;
+}
+.vipps-number button.icon {
+  padding-inline: 5px;
+}
+.vipps-number button.icon svg {
+  width: 20px;
+  height: 20px;
+}
+</style>

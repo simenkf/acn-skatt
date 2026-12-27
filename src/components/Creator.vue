@@ -23,7 +23,7 @@ function contact(event: MouseEvent) {
       :aria-label="tr('Send e-post til') + ' ' + author"
       @click="contact"
     >
-      {{ author }} <Mail aria-hidden="true" />
+      <Mail aria-hidden="true" /> {{ author }}
     </button>
   </span>
 </template>
