@@ -16,12 +16,10 @@ import { today, date, money } from '../lib/model'
       >
     </div>
     <div>
-      <small>{{ tr('Brutto USD') }}</small
-      ><strong>{{ money(d.p.dollars) }}</strong>
+      <small>{{ tr('Brutto USD') }}</small><strong>{{ money(d.p.dollars) }}</strong>
     </div>
     <div>
-      <small>{{ tr('Anslått etter irsk trekk') }}</small
-      ><strong>{{ money(d.net) }}</strong>
+      <small>{{ tr('Anslått etter irsk trekk') }}</small><strong>{{ money(d.net) }}</strong>
     </div>
     <small class="span"
       >{{

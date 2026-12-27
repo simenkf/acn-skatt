@@ -1,5 +1,5 @@
 import Decimal from 'decimal.js'
-import { D, exchange, market, sorted, year, type Book, type Data, type Trade } from './model'
+import { D, esppPrice, exchange, market, sorted, year, type Book, type Data, type Trade } from './model'
 import { planSale, type Choice } from './inventory'
 import type { Report } from './engine'
 
@@ -61,7 +61,7 @@ export function yearChange(book: Book, data: Data, years: Report[], endValue: De
     if (t.kind === 'rsu') continue
     const fx = t.fx ?? exchange(data, t.day)?.rate
     const quote = t.kind === 'espp' ? market(data.espp[t.day]) : 0
-    const price = t.price ?? (quote ? D(quote).mul('0.85') : null)
+    const price = t.price ?? (quote ? esppPrice(quote) : null)
     if (!fx || !price) {
       known = false
       continue

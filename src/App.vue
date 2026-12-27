@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logo from './assets/kurslinje.svg?inline'
 import Disclaimer from './components/Disclaimer.vue'
 import Creator from './components/Creator.vue'
 import { tr } from './lib/i18n'
@@ -51,6 +52,7 @@ import {
   menu,
   message,
   modal,
+  newDay,
   openFile,
   page,
   pages,
@@ -124,6 +126,7 @@ watch(
   () => (document.title = pages[page.value] + ' · ACN Skatt'),
   { immediate: true },
 )
+const reload = () => location.reload()
 function showFileMenu() {
   modal.value = 'file'
   menu.value = false
@@ -145,11 +148,7 @@ function showFileMenu() {
       ></button>
       <aside :class="{ open: menu }">
         <div class="brand">
-          <span class="logo"
-            ><svg viewBox="0 0 40 40" fill="none">
-              <path d="M5 30 17 8h7L12 30z" fill="white" />
-              <path d="m18 30 8-15 8 15z" fill="#c8baff" /></svg></span
-          >ACN <b>Skatt</b
+          <img class="logo" :src="logo" alt="" />ACN <b>Skatt</b
           ><button class="icon mobile" @click="menu = false" :aria-label="tr('Lukk meny')"><X /></button>
         </div>
         <nav>
@@ -246,6 +245,11 @@ function showFileMenu() {
           <div v-if="dirty && !activeSave && !isDemo" class="save-reminder">
             <Save /><span>{{ tr('Ulagrede endringer. Husk å lagre JSON-filen før du avslutter.') }}</span
             ><button class="link" @click="modal = 'save'">{{ tr('Lagre nå') }}</button>
+          </div>
+          <div v-if="newDay" class="notice between wrap" role="status">
+            <span>{{
+              tr('Datoen er endret siden du åpnet appen. Lagre endringer og last siden på nytt.')
+            }}</span><button class="link" @click="reload">{{ tr('Last på nytt') }}</button>
           </div>
           <div v-if="temporaryV2A.size && page !== 'tax'" class="ribbon between wrap">
             <span

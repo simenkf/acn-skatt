@@ -25,10 +25,13 @@ import {
   exchange,
   sorted,
   fmt,
+  esppPrice,
+  isBuyKind,
   key,
   kr,
   market,
   money,
+  quantity,
   rounds,
   today,
   types,
@@ -48,13 +51,13 @@ const qty = ref(old?.qty?.toString() ?? ''),
 const fx = ref(old?.fx?.toString() ?? ''),
   override = ref(old?.basis?.toString() ?? ''),
   note = ref(old?.note ?? '')
-const isBuy = computed(() => !['sale', 'move'].includes(choice.value))
+const isBuy = computed(() => isBuyKind(choice.value))
 const espp = computed(() => choice.value === 'espp')
 const marketPrice = computed(() => market(data.value.espp[day.value]))
 const rate = computed(() => (day.value ? exchange(data.value, day.value) : null))
 const effective = computed(() => amount(fx.value) ?? rate.value?.rate)
 const unit = computed(() => (espp.value ? marketPrice.value : amount(price.value)))
-const n = computed(() => amount(qty.value) ?? 0)
+const n = computed(() => quantity(qty.value) ?? 0)
 const preview = computed(() => {
   if (isBuy.value && amount(override.value)) return amount(override.value)! * n.value
   if (!effective.value || !unit.value || !n.value) return null
@@ -76,7 +79,7 @@ const warnings = computed(() => {
   const cost = amount(price.value),
     fees = amount(fee.value),
     custom = amount(fx.value)
-  if (['sale', 'move'].includes(choice.value) && n.value > held.value)
+  if (!isBuy.value && n.value > held.value)
     w.push(tr('Antallet overstiger beholdningen i valgt bank. Kontroller bank og eventuelle flyttinger.'))
   if (cost && n.value > 1 && cost > data.value.latest.close * 3)
     w.push(tr('Er dette totalbeløpet? Oppgi pris per aksje.'))
@@ -117,10 +120,11 @@ function submit() {
       note: note.value.trim() || undefined,
     }
     if (!t.bank) throw Error(tr('Skriv navnet på banken.'))
-    if (!Number.isInteger(t.qty) || t.qty < 1) throw Error(tr('Oppgi et positivt antall hele aksjer.'))
+    if (!Number.isInteger(t.qty) || t.qty < 1)
+      throw Error(tr('Oppgi antall hele aksjer med bare sifre, for eksempel 1000.'))
     if (!day.value || day.value > today || day.value < '2002-01-01')
       throw Error(tr('Velg en gyldig dato fra 2002 til i dag.'))
-    if (choice.value === 'move') t.to = to.value
+    if (choice.value === 'move') t.to = customBankName(to.value)
     else {
       if (choice.value !== 'rsu') t.price = amount(price.value)
       t.fee = amount(fee.value)
@@ -312,7 +316,7 @@ function remove() {
               }}<input
                 v-model="price"
                 inputmode="decimal"
-                :placeholder="marketPrice ? tr('Anslag ') + fmt(marketPrice * 0.85) : tr('Valgfritt')"
+                :placeholder="marketPrice ? tr('Anslag ') + fmt(esppPrice(marketPrice)) : tr('Valgfritt')"
               /><small>{{
                 tr('Brukes til å beregne rabatt og avkastning. Skjermingen er uendret.')
               }}</small></label

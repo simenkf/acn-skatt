@@ -71,8 +71,7 @@ watch(
       >{{ tr('Fordelt') }} {{ sum }} {{ tr('av') }} {{ plan.needed }}{{ tr('. Kontroller antall.') }}</span
     >
     <div v-else-if="profit !== null" class="line">
-      <span>{{ tr('Resultat for disse kjøpene før skjerming') }}</span
-      ><strong>{{ kr(profit, 2) }}</strong>
+      <span>{{ tr('Resultat for disse kjøpene før skjerming') }}</span><strong>{{ kr(profit, 2) }}</strong>
     </div>
     <button type="button" class="link" @click="picks = undefined">
       {{ tr('Bruk registreringsrekkefølge') }}

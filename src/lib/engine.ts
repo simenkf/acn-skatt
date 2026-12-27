@@ -3,6 +3,7 @@ import Decimal from 'decimal.js'
 import {
   D,
   end,
+  esppPrice,
   exchange,
   market,
   sorted,
@@ -276,7 +277,7 @@ export function esppPurchase(t: Trade, data: Data) {
   const fx = t.fx ?? exchange(data, t.day)?.rate
   const quote = market(data.espp[t.day])
   if (!fx || (!quote && !t.price)) return null
-  const paid = t.price ? D(t.price) : D(quote!).times('0.85')
+  const paid = t.price ? D(t.price) : esppPrice(quote!)
   const saving = quote ? D(quote).minus(paid).mul(t.qty).mul(fx) : null
   return {
     saving,

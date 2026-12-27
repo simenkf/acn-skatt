@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logo from '../assets/kurslinje.svg?inline'
 import Disclaimer from './Disclaimer.vue'
 import Creator from './Creator.vue'
 import { tr } from '../lib/i18n'
@@ -30,13 +31,7 @@ defineEmits<{ open: [] }>()
     <section class="welcome">
       <div class="welcome-banner">
         <div class="hero-content">
-          <div class="brand">
-            <span class="logo"
-              ><svg viewBox="0 0 40 40" fill="none">
-                <path d="M5 30 17 8h7L12 30z" fill="white" />
-                <path d="m18 30 8-15 8 15z" fill="#c8baff" /></svg></span
-            >ACN <b>Skatt</b>
-          </div>
+          <div class="brand"><img class="logo" :src="logo" alt="" />ACN <b>Skatt</b></div>
           <h1>
             {{ tr('Fra aksjekjøp til') }}<br /><em>{{ tr('skattemelding.') }}</em>
           </h1>

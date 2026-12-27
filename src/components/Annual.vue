@@ -73,9 +73,14 @@ const values = computed(() =>
 )
 const version = __VERSION__
 const compact = ref(false)
-const reportChanges = computed(() =>
-  changes.value.filter((c) => r.value && +c.key.slice(0, 4) <= r.value.y),
-)
+// The year-end value uses the exchange rate on 1 January of the following year.
+const reportChanges = computed(() => {
+  const y = r.value?.y
+  if (!y) return []
+  return changes.value.filter(
+    (c) => +c.key.slice(0, 4) <= y || (c.kind === 'fx' && c.key === y + 1 + '-01-01'),
+  )
+})
 const temporaryReport = computed(
   () =>
     reportChanges.value.length > 0 || r.value?.payouts.some((p) => deductionsByDay.value.get(p.pay)?.temp),

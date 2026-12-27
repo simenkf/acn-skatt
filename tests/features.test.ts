@@ -5,7 +5,7 @@ import { calculate, returnEstimate } from '../src/lib/engine'
 import { attribution, yearChange } from '../src/lib/performance'
 import { saleScenario } from '../src/lib/scenarios'
 import { deduction } from '../src/lib/estimates'
-import { pastedRows } from '../src/lib/excel'
+import { csvRows, pastedRows } from '../src/lib/excel'
 import { stale } from '../src/lib/freshness'
 import { tr, setLanguage } from '../src/lib/i18n'
 
@@ -69,6 +69,12 @@ describe('Transaksjoner og bank', () => {
     expect(rows[1].duplicate).toBe(true)
     expect(rows.filter((r) => r.issue)).toHaveLength(2)
   })
+})
+it('avviser punktum og komma i antall, men godtar mellomrom i tusentall', () => {
+  for (const n of ['1.000', '1,000', '12,0'])
+    expect(pastedRows('01.05.2024 ' + n, [])[0]).toMatchObject({ issue: 'Ugyldig antall', selected: false })
+  expect(csvRows('2024-05-01,"1,000"', [])[0].selected).toBe(false)
+  expect(csvRows('01.05.2024;1 000', [])[0]).toMatchObject({ qty: 1000, selected: true })
 })
 describe('Simulering og oversikt', () => {
   it('skiller ny skjerming etter årsskiftet fra oppgjøret og bevarer originalen', () => {

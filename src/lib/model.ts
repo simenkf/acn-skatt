@@ -33,6 +33,8 @@ export const amount = (v: unknown) => {
   const s = String(v).replace(/\s/g, '').replace(',', '.')
   return /^\d+(\.\d{1,10})?$/.test(s) ? Number(s) : NaN
 }
+// Reject separators in share counts. 1.000 can mean one or one thousand.
+export const quantity = (v: unknown) => (/[.,]/.test(String(v ?? '')) ? NaN : amount(v))
 export function fmt(v: number | Decimal | null | undefined, places = 2, min = places) {
   if (v == null || !Number.isFinite(+v)) return '–'
   return Number(v).toLocaleString(language.value === 'en' ? 'en-GB' : 'nb-NO', {
@@ -93,7 +95,8 @@ const txSchema = z.strictObject({
 })
 export type Trade = z.infer<typeof txSchema>
 export type Kind = Trade['kind']
-export const isBuy = (t: Trade) => !['move', 'sale'].includes(t.kind)
+export const isBuyKind = (kind: Kind) => kind !== 'move' && kind !== 'sale'
+export const isBuy = (t: Trade) => isBuyKind(t.kind)
 export const order = (a: Trade, b: Trade) => a.day.localeCompare(b.day)
 export const sorted = (tx: Trade[]) => [...tx].sort(order)
 export const key = () =>
@@ -257,6 +260,8 @@ export function market(p?: Price) {
   if (p?.fmv) return p.fmv
   return p?.low && p.high ? D(p.low).plus(p.high).div(2).toNumber() : undefined
 }
+// The plan gives a 15 % discount when the price paid is not registered.
+export const esppPrice = (quote: number) => D(quote).times('0.85')
 export function demo(): Book {
   const b = blank()
   for (let y = 2018; y <= 2025; y++) {

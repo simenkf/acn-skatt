@@ -1,6 +1,6 @@
 import { tr } from './i18n'
 import { unzipSync, strFromU8 } from 'fflate'
-import { amount, rounds, today, type Trade } from './model'
+import { isBuy, quantity, rounds, today, type Trade } from './model'
 
 export type ImportRow = {
   row: number
@@ -23,7 +23,7 @@ function parse(b?: Uint8Array) {
 function all(xml: Element | Document, name: string) {
   return Array.from(xml.getElementsByTagNameNS('*', name))
 }
-export function excelDate(s: string, system1904: boolean) {
+function excelDate(s: string, system1904: boolean) {
   if (/^\d{4}-\d\d-\d\d($|T)/.test(s)) return s.slice(0, 10)
   const m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/)
   if (m) return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0')
@@ -98,9 +98,17 @@ export async function readExcel(file: File, trades: Trade[], simple = false) {
       const col = cell.getAttribute('r')?.replace(/[0-9]/g, '')
       const type = cell.getAttribute('t'),
         v = all(cell, 'v')[0]?.textContent ?? ''
+      // Numeric cells may be stored as 12.0. Text cells are kept exactly as typed.
+      const number = !type || type === 'n' ? Number(v) : NaN
       if (col)
         fields[col] = (
-          type === 's' ? (strings[Number(v)] ?? '') : type === 'inlineStr' ? text(cell) : v
+          type === 's'
+            ? (strings[Number(v)] ?? '')
+            : type === 'inlineStr'
+              ? text(cell)
+              : v.trim() && Number.isFinite(number)
+                ? String(number)
+                : v
         ).trim()
     }
     const number = Number(row.getAttribute('r')) || index + 1
@@ -131,9 +139,7 @@ export async function readExcel(file: File, trades: Trade[], simple = false) {
 // All sources use the same checks and the same opt-in rule for duplicates and non-ESPP dates.
 function collector(trades: Trade[], system1904 = false) {
   const result: ImportRow[] = []
-  const seen = new Set(
-    trades.filter((t) => !['move', 'sale'].includes(t.kind)).map((t) => t.day + '/' + t.qty),
-  )
+  const seen = new Set(trades.filter(isBuy).map((t) => t.day + '/' + t.qty))
   function push(
     row: number,
     raw: string,
@@ -151,7 +157,7 @@ function collector(trades: Trade[], system1904 = false) {
       return
     if (result.length >= 50000) throw Error(tr('For mange rader. Del filen i mindre deler.'))
     const day = excelDate(raw.trim(), system1904),
-      qty = amount(n) ?? 0
+      qty = quantity(n) ?? 0
     const valid =
       day && Number.isFinite(Date.parse(day)) && new Date(day).toISOString().slice(0, 10) === day
     const issue = extra

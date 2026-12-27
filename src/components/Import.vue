@@ -5,7 +5,7 @@ import { computed, ref } from 'vue'
 import { FileSpreadsheet, Pencil, Check, ArrowRight } from '@lucide/vue'
 import Dialog from './Dialog.vue'
 import { pastedRows, readExcel, type ImportRow } from '../lib/excel'
-import { amount, date, key, rounds, type Trade } from '../lib/model'
+import { amount, date, key, quantity, rounds, type Trade } from '../lib/model'
 import { book, bankOptions, customBankName, close, error, issue, modal, setTrades } from '../state'
 const batch = modal.value === 'batch'
 const paste = modal.value === 'paste'
@@ -89,7 +89,7 @@ function submit() {
     if (batch) {
       for (const day of [...periods].reverse())
         if (inputs.value[day]?.trim()) {
-          const qty = amount(inputs.value[day])
+          const qty = quantity(inputs.value[day])
           if (!qty || !Number.isInteger(qty)) throw Error(tr('Kontroller antall for ') + date(day) + '.')
           tx.push({ id: key(), day, qty, kind: 'espp', bank: 'UBS' })
         }
@@ -168,7 +168,7 @@ function submit() {
           </label>
           <small>{{
             tr(
-              'Bruk dag.måned.år eller åååå-mm-dd. Skill kolonnene med tabulator, mellomrom eller semikolon.',
+              'Bruk dag.måned.år eller åååå-mm-dd. Skill kolonnene med tabulator, mellomrom eller semikolon. Skriv antall med bare sifre, for eksempel 1000.',
             )
           }}</small>
           <button type="button" @click="pasteData" :disabled="!raw.trim()">{{ tr('Forhåndsvis') }}</button>

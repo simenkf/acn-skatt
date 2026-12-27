@@ -1,6 +1,6 @@
 import { computed } from 'vue'
 import { book, ordered, data } from '../state'
-import { date, D, today } from './model'
+import { date, D, key, today } from './model'
 import { certificateActive, certEnd, deduction } from './estimates'
 import { bankHistory } from './inventory'
 export const upcoming = computed(() => {
@@ -46,7 +46,8 @@ export function calendar(expiry: string, lead: number) {
     'VERSION:2.0',
     'PRODID:-//ACN Skatt//V2A//EN',
     'BEGIN:VEVENT',
-    'UID:v2a-' + expiry + '-' + start + '@acnskatt.local',
+    // A random ID keeps reminders for different banks apart without naming the bank.
+    'UID:' + key() + '@acnskatt.local',
     'DTSTAMP:' +
       new Date()
         .toISOString()

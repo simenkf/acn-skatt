@@ -2,7 +2,7 @@
 import { tr } from '../lib/i18n'
 import { computed, ref } from 'vue'
 import { book, data, current, ordered } from '../state'
-import { amount, fmt, kr, date, nowYear, today, end, exchange, type Trade } from '../lib/model'
+import { amount, quantity, fmt, kr, date, nowYear, today, end, exchange, type Trade } from '../lib/model'
 import type { Choice } from '../lib/inventory'
 import { lastKnownTaxYear, shareRate } from '../lib/estimates'
 import { saleScenario } from '../lib/scenarios'
@@ -26,7 +26,7 @@ const compare = ref(false),
 const before = ref(end(nowYear)),
   after = ref(nowYear + 1 + '-01-04')
 const picks = ref<Choice[]>()
-const n = computed(() => amount(qty.value) ?? 0)
+const n = computed(() => quantity(qty.value) ?? 0)
 const unit = computed(
   () => ((amount(usd.value) ?? 0) - (amount(fee.value) ?? 0) / n.value) * (amount(fx.value) ?? 0),
 )
@@ -95,8 +95,10 @@ const results = computed(() => {
       </p>
       <template v-if="held">
         <div class="segment">
-          <button :class="{ active: !compare }" @click="compare = false">{{ tr('Salg nå') }}</button
-          ><button :class="{ active: compare }" @click="compare = true">
+          <button :class="{ active: !compare }" @click="compare = false">{{ tr('Salg nå') }}</button><button
+            :class="{ active: compare }"
+            @click="compare = true"
+          >
             {{ tr('Før og etter årsskiftet') }}
           </button>
         </div>
@@ -152,16 +154,13 @@ const results = computed(() => {
               <h2>{{ kr(r.proceeds, 2) }}</h2>
               <small>{{ tr('Oppgjør etter kurtasje, før skatt') }}</small>
               <div class="line">
-                <span>{{ tr('Skjerming brukt på gevinst') }}</span
-                ><strong>{{ kr(r.used, 2) }}</strong>
+                <span>{{ tr('Skjerming brukt på gevinst') }}</span><strong>{{ kr(r.used, 2) }}</strong>
               </div>
               <div class="line">
-                <span>{{ tr('Skattepliktig gevinst') }}</span
-                ><strong>{{ kr(r.gain, 2) }}</strong>
+                <span>{{ tr('Skattepliktig gevinst') }}</span><strong>{{ kr(r.gain, 2) }}</strong>
               </div>
               <div class="line">
-                <span>{{ tr('Fradragsberettiget tap') }}</span
-                ><strong>{{ kr(r.loss, 2) }}</strong>
+                <span>{{ tr('Fradragsberettiget tap') }}</span><strong>{{ kr(r.loss, 2) }}</strong>
               </div>
               <div class="line">
                 <span
@@ -170,20 +169,18 @@ const results = computed(() => {
                 ><strong>{{ kr(r.tax.abs(), 2) }}</strong>
               </div>
               <div class="line subtotal">
-                <span>{{ tr('Etter skatt på salget') }}</span
-                ><strong>{{ kr(r.after, 2) }}</strong>
+                <span>{{ tr('Etter skatt på salget') }}</span><strong>{{ kr(r.after, 2) }}</strong>
               </div>
               <div class="line">
-                <span>{{ tr('Skjerming som bortfaller') }}</span
-                ><strong>{{ kr(r.expired, 2) }}</strong>
+                <span>{{ tr('Skjerming som bortfaller') }}</span><strong>{{ kr(r.expired, 2) }}</strong>
               </div>
               <div class="line">
-                <span>{{ tr('Aksjer igjen') }}</span
-                ><strong>{{ r.n }}</strong>
+                <span>{{ tr('Aksjer igjen') }}</span><strong>{{ r.n }}</strong>
               </div>
               <div class="line">
-                <span>{{ tr('Resterende tidligere skjerming') }}</span
-                ><strong>{{ kr(r.remaining, 2) }}</strong>
+                <span>{{ tr('Resterende tidligere skjerming') }}</span><strong>{{
+                  kr(r.remaining, 2)
+                }}</strong>
               </div>
               <details>
                 <summary>{{ tr('Hvilke kjøp selges?') }}</summary>

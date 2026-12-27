@@ -57,8 +57,7 @@ const online = location.protocol.startsWith('http')
           }}<span v-if="change.manual"> · {{ tr('Manuell rettelse') }}</span>
         </summary>
         <div class="line" v-for="v in change.entries" :key="v.name">
-          <span>{{ v.name }}</span
-          ><strong
+          <span>{{ v.name }}</span><strong
             ><s v-if="v.old !== null">{{ fmt(v.old, 6, 0) }}</s> {{ fmt(v.value, 6, 0) }}</strong
           >
         </div>
