@@ -584,7 +584,7 @@ test('gir vei fra ukjent kalkulator til to kolonner i første Excel-ark', async 
         'xl/worksheets/sheet2.xml': strToU8(
           '<worksheet><row r="1"><c r="A1"><v>' +
             serial +
-            '</v></c><c r="B1"><v>17</v></c></row></worksheet>',
+            '</v></c><c r="B1"><v>17.0</v></c></row></worksheet>',
         ),
       }),
     ),

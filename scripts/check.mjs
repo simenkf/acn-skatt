@@ -20,7 +20,9 @@ export function check({ acn, renter, utbytter, usd }) {
   }
   for (const [y, r] of Object.entries(renter))
     assert(/^20\d\d$/.test(y) && r >= 0 && r <= 30 && Number.isFinite(r), 'Rente ' + y)
-  for (let y = 2006; y <= 2025; y++) assert(y in renter && y in acn.end, 'År mangler ' + y)
+  for (const years of [renter, acn.end])
+    for (let y = 2006; y <= Math.max(2025, ...Object.keys(years)); y++)
+      assert(y in years, 'År mangler ' + y)
   for (const [d, p] of Object.entries(acn.espp)) {
     assert(
       positive(p.low) &&

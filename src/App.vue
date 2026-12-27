@@ -51,6 +51,7 @@ import {
   menu,
   message,
   modal,
+  newDay,
   openFile,
   page,
   pages,
@@ -124,6 +125,7 @@ watch(
   () => (document.title = pages[page.value] + ' · ACN Skatt'),
   { immediate: true },
 )
+const reload = () => location.reload()
 function showFileMenu() {
   modal.value = 'file'
   menu.value = false
@@ -246,6 +248,11 @@ function showFileMenu() {
           <div v-if="dirty && !activeSave && !isDemo" class="save-reminder">
             <Save /><span>{{ tr('Ulagrede endringer. Husk å lagre JSON-filen før du avslutter.') }}</span
             ><button class="link" @click="modal = 'save'">{{ tr('Lagre nå') }}</button>
+          </div>
+          <div v-if="newDay" class="notice between wrap" role="status">
+            <span>{{
+              tr('Datoen er endret siden du åpnet appen. Lagre endringer og last siden på nytt.')
+            }}</span><button class="link" @click="reload">{{ tr('Last på nytt') }}</button>
           </div>
           <div v-if="temporaryV2A.size && page !== 'tax'" class="ribbon between wrap">
             <span

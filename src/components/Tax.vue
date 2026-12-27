@@ -2,7 +2,7 @@
 import Calculation from './Calculation.vue'
 import { tr } from '../lib/i18n'
 import { ref, computed } from 'vue'
-import { Check, Undo2, ShieldCheck } from '@lucide/vue'
+import { Check, Plus, Undo2, ShieldCheck } from '@lucide/vue'
 import PaymentBanks from './PaymentBanks.vue'
 import Certificates from './Certificates.vue'
 import { taxTotals } from '../lib/estimates'

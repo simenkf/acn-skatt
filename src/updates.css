@@ -1,10 +1,5 @@
 .entry-footer {
-  display: flex;
-  justify-content: center;
-  align-items: center;
   border-top: 1px solid var(--line);
-  padding: 6px 18px;
-  gap: 18px;
 }
 .entry-footer .version,
 button.version {
@@ -51,7 +46,6 @@ button.choice.primary > * {
   align-items: center;
   gap: 6px;
 }
-.spread,
 .bar-row,
 .next-payment {
   display: grid;
@@ -157,10 +151,6 @@ textarea {
 .v2a-row + .v2a-row {
   margin-top: 6px;
 }
-.reminder-lead {
-  flex-direction: row;
-  justify-content: flex-start;
-}
 .rounds .line {
   gap: 12px;
 }
@@ -234,9 +224,6 @@ textarea {
   }
   header .flex {
     gap: 0;
-  }
-  .entry-footer {
-    gap: 9px;
   }
 }
 @media print {

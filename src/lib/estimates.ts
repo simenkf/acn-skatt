@@ -65,9 +65,9 @@ export function dividendsByYear(div: Distribution[]) {
     a.label.localeCompare(b.label),
   )
 }
-// Ordinary Norwegian rates for individuals. Above 2026, use the last known
+// Ordinary Norwegian rates for individuals. After the last known year, keep its
 // rate in this illustration only. These rates never change tax return fields.
-export const lastKnownTaxYear = 2026
+export const lastKnownTaxYear = 2027
 export function shareRate(day: string) {
   const y = year(day)
   if (y < 2014) return 0.28

@@ -452,7 +452,13 @@ export async function save(
       }
       toast(tr('Nedlasting startet. Ta vare på den nyeste JSON-filen.'))
     }
-    if (secret && draftEnabled.value) clearDraft()
+    if (
+      secret &&
+      draft.value &&
+      (draftEnabled.value ||
+        confirm(tr('Det ligger et eldre, ukryptert utkast i denne nettleseren. Vil du slette det?')))
+    )
+      clearDraft()
     if (snapshot === book.value) dirty.value = false
     close()
   } catch (e) {
@@ -462,6 +468,12 @@ export async function save(
     if (snapshot !== book.value && dirty.value && handle && activeSave.value) void autoSave()
   }
 }
+// Dates are fixed when the page loads, so every calculation uses the same day.
+export const newDay = ref(false)
+const checkDay = () => (newDay.value = osloDay() !== today)
+window.addEventListener('focus', checkDay)
+document.addEventListener('visibilitychange', checkDay)
+setInterval(checkDay, 60000)
 watch(modal, () => (error.value = ''), { flush: 'sync' })
 window.addEventListener('beforeunload', (event) => {
   if (!isDemo.value && (dirty.value || hasTemporary.value || busy.value)) {

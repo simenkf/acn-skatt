@@ -11,5 +11,6 @@
     "skipLibCheck": true,
     "noEmit": true
   },
+  "vueCompilerOptions": { "checkUnknownComponents": true },
   "include": ["src/**/*.ts", "src/**/*.vue", "tests/**/*.ts", "vite.config.ts", "playwright.config.ts"]
 }
