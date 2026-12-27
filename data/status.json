@@ -1,0 +1,30 @@
+{
+  "baseline": "2026-12-25",
+  "sources": {
+    "currency": {
+      "latest": "2026-12-23",
+      "checked": null,
+      "attempt": null,
+      "failures": 0
+    },
+    "rates": {
+      "latest": "2025",
+      "checked": null,
+      "attempt": null,
+      "failures": 0
+    },
+    "stock": {
+      "latest": "2026-12-24",
+      "checked": null,
+      "attempt": null,
+      "failures": 0
+    },
+    "payouts": {
+      "latest": "2027-02-12",
+      "checked": null,
+      "attempt": null,
+      "failures": 0
+    }
+  },
+  "history": []
+}

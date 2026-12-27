@@ -1,0 +1,101 @@
+name: ACN Skatt
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update:
+        description: Hent ferske fellesdata før bygging
+        type: boolean
+        default: true
+  schedule:
+    - cron: '27 5 * * 2,5'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acn-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.update && github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      failed: ${{ steps.fetch.outputs.failed }}
+      revision: ${{ steps.save.outputs.revision }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - id: fetch
+        run: npm run data:update
+      - run: npm run check
+      - id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- data/acn.json data/renter.json data/usd.json data/utbytter.json data/status.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Oppdater felleskurser og satser"
+            git push
+          fi
+          echo "revision=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  source-alert:
+    needs: refresh
+    if: always() && needs.refresh.outputs.failed != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Varsle om utdaterte kilder
+        env:
+          FAILED: ${{ needs.refresh.outputs.failed }}
+        run: |
+          echo "::error::Kontroller fellesdata for $FAILED. Se jobbsammendraget."
+          exit 1
+  build:
+    needs: refresh
+    if: always() && (needs.refresh.result == 'success' || needs.refresh.result == 'skipped')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.refresh.outputs.revision || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+        env:
+          VITE_PUBLIC_URL: ${{ vars.ACN_PUBLIC_URL }}
+      - run: npx playwright install --with-deps chromium --only-shell
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v6
+        with:
+          name: ACN-Skatt-offline
+          path: artifacts/ACN-Skatt.html
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        with:
+          path: dist
+  deploy:
+    needs: build
+    if: always() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Publiser til GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

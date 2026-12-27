@@ -1,0 +1,40 @@
+{
+  "name": "acn-skatt",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.14"
+  },
+  "scripts": {
+    "dev": "vite",
+    "test": "vitest run",
+    "typecheck": "vue-tsc --noEmit",
+    "build": "npm run typecheck && vite build && node scripts/offline.mjs",
+    "preview": "vite preview",
+    "data:update": "node scripts/update.mjs",
+    "data:log": "node scripts/manual.mjs",
+    "data:check": "node scripts/check.mjs",
+    "test:e2e": "playwright test",
+    "check": "npm run data:check && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "^6.0.0",
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@lucide/vue": "^1.96.0",
+    "decimal.js": "^10.6.0",
+    "fflate": "^0.8.4",
+    "vue": "^3.5.48",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@vitejs/plugin-vue": "^6.1.2",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8",
+    "vitest": "^4.1.12",
+    "vue-tsc": "^3.4.4"
+  }
+}

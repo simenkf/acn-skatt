@@ -1,0 +1,600 @@
+import { expect, test, type Page } from '@playwright/test'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { readFile } from 'node:fs/promises'
+import { zipSync, strToU8 } from 'fflate'
+const url = pathToFileURL(resolve('artifacts/ACN-Skatt.html')).href
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
+async function launch(page: Page, direct = false) {
+  if (!direct)
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true })
+      Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true })
+    })
+  await page.goto(url)
+  await expect(page.locator('.welcome')).toBeVisible()
+}
+function sheet() {
+  const doc = (text: string) => strToU8('<?xml version="1.0" encoding="UTF-8"?>' + text)
+  const row = (n: number, ticker: string, qty: number) =>
+    '<row r="' +
+    n +
+    '"><c r="B' +
+    n +
+    '"><v>' +
+    ticker +
+    '</v></c><c r="C' +
+    n +
+    '"><v>2022-11-01</v></c><c r="D' +
+    n +
+    '"><v>' +
+    qty +
+    '</v></c></row>'
+  return Buffer.from(
+    zipSync({
+      'xl/workbook.xml': doc('<workbook xmlns:r="urn:r"><sheet name="Transjer" r:id="rId2"/></workbook>'),
+      'xl/_rels/workbook.xml.rels': doc(
+        '<Relationships><Relationship Id="rId2" Target="worksheets/sheet1.xml"/></Relationships>',
+      ),
+      'xl/worksheets/sheet1.xml': doc(
+        '<worksheet><row r="5"><c r="B5"><v>Ticker</v></c><c r="C5"><v>Kjøpsdato</v></c><c r="D5"><v>Antall</v></c></row>' +
+          row(6, 'ACN', 6) +
+          row(7, 'ACN', 6) +
+          row(8, 'OTHER', 3) +
+          row(9, 'ACN', 1.2) +
+          '</worksheet>',
+      ),
+    }),
+  )
+}
+test('filimport med duplikat, annet selskap og ugyldig antall', async ({ page }) => {
+  await launch(page)
+  await button(page, 'Tidligere kalkulator').click()
+  await page
+    .locator('dialog input[type=file]')
+    .setInputFiles({ name: 'eksempel.xlsx', mimeType: 'application/octet-stream', buffer: sheet() })
+  await expect(page.locator('dialog')).toContainText('1 av 4 rader valgt')
+  await expect(page.locator('dialog')).toContainText('Mulig duplikat')
+  await expect(page.locator('dialog tbody select')).toHaveCount(0)
+  await button(page, 'Rediger type og bank').click()
+  await page.locator('dialog tbody tr').first().locator('select').selectOption('buy')
+  await page.getByLabel('Bank rad 6').fill('DNB')
+  await page.getByLabel('Pris rad 6').fill('150')
+  await button(page, 'Legg til 1 kjøp').click()
+  await expect(page.locator('.heroStats')).toContainText('6 aksjer')
+})
+test('åpner en lokal, reell arbeidsbok når ACN_EXCEL er satt', async ({ page }) => {
+  test.skip(!process.env.ACN_EXCEL, 'Ingen lokal testfil valgt')
+  await launch(page)
+  await button(page, 'Tidligere kalkulator').click()
+  await page.locator('dialog input[type=file]').setInputFiles(process.env.ACN_EXCEL!)
+  await expect(page.locator('dialog tbody tr')).not.toHaveCount(0)
+  const rows = await page.locator('dialog input:checked').count()
+  console.log('Antall valgte rader fra lokal arbeidsbok', rows)
+  expect(rows).toBeGreaterThan(0)
+  await button(page, 'Legg til ' + rows + ' kjøp').click()
+  await page.locator('nav [href="#report"]').click()
+  await expect(page.locator('.reportrow')).not.toHaveCount(0)
+  expect(await page.locator('.reportrow strong').allTextContents()).not.toContain('–')
+})
+test('passordbeskyttet lagring, feil passord, gjenåpning og ingen nettverk', async ({ page }) => {
+  const external: string[] = []
+  page.on('request', (r) => {
+    if (/^https?:/.test(r.url())) external.push(r.url())
+  })
+  await launch(page)
+  await button(page, 'Start tom portefølje').click()
+  await button(page, 'Legg til kjøp').click()
+  await page.locator('dialog select').nth(1).selectOption('2021-11-01')
+  await page.getByPlaceholder('Hele aksjer').fill('7')
+  await page.locator('dialog button.primary').click()
+  await expect(page.locator('.heroStats')).toContainText('7 aksjer')
+  await button(page, 'Lagre fil').click()
+  await page.getByText('Beskytt filen med passord').click()
+  for (const i of await page.locator('dialog input[type=password]').all())
+    await i.fill('et testpassord for lokal test')
+  const download = page.waitForEvent('download')
+  await button(page, 'Last ned fil').click()
+  const encrypted = await download
+  expect(encrypted.suggestedFilename()).toMatch(/\.json$/)
+  const path = await encrypted.path()
+  const content = await readFile(path, 'utf8')
+  expect(content).not.toContain('UBS')
+  expect(JSON.parse(content).format).toBe('acn-locked')
+  await button(page, 'Lagre fil').click()
+  await expect(page.locator('dialog input[type=password]')).toHaveCount(0)
+  const again = page.waitForEvent('download')
+  await button(page, 'Last ned fil').click()
+  const second = await (await again).path()
+  expect(JSON.parse(await readFile(second, 'utf8')).format).toBe('acn-locked')
+  await page.reload()
+  await page
+    .locator('.json-input')
+    .setInputFiles({ name: 'kryptert.json', mimeType: 'application/json', buffer: await readFile(second) })
+  await page.locator('dialog input').fill('feil')
+  await button(page, 'Lås opp').click()
+  await expect(page.locator('dialog')).toContainText('Feil passord')
+  await page.locator('dialog input').fill('et testpassord for lokal test')
+  await button(page, 'Lås opp').click()
+  await expect(page.locator('.heroStats')).toContainText('7 aksjer')
+  expect(external).toEqual([])
+})
+test('alle sider fungerer på mobil og ved større skjermbredder', async ({ page }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  await launch(page)
+  await page.locator('.demo').click()
+  for (const width of [1440, 390, 768]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const route of ['home', 'report', 'div', 'shield', 'tax', 'data', 'help', 'trades']) {
+      await page.evaluate((k) => (location.hash = k), route)
+      await expect(page.locator('nav [href="#' + route + '"]')).toHaveClass(/active/)
+      await expect(page.locator('main h1')).toBeVisible()
+      expect(
+        await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+        route + ' ved ' + width,
+      ).toBeLessThanOrEqual(1)
+    }
+  }
+  expect(errors).toEqual([])
+})
+test('midlertidig skjermingsrente og salg som overstiger beholdning', async ({ page }) => {
+  await launch(page)
+  await page.locator('.demo').click()
+  await page.locator('nav [href="#report"]').click()
+  const selector = page.getByLabel('Inntektsår', { exact: true })
+  await selector.selectOption({ index: 0 })
+  const selectedYear = await selector.inputValue()
+  await button(page, 'Skjermingsrente · ' + selectedYear).click()
+  await page.locator('dialog input[inputmode=decimal]').fill('3,1')
+  await button(page, 'Bruk i denne økten').click()
+  await expect(page.locator('main')).toContainText('3,10 %')
+  await page.locator('nav [href="#trades"]').click()
+  await button(page, 'Registrer salg').click()
+  await page.getByPlaceholder('Hele aksjer').fill('9999')
+  await page.locator('dialog input[inputmode=decimal]').first().fill('400')
+  await page.locator('dialog button.primary').click()
+  await expect(page.locator('dialog')).toContainText('overstiger beholdningen')
+})
+test('direkte filtilgang med simulert fil, automatisk lagring og skrivekonflikt', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      result: string
+      showSaveFilePicker: () => Promise<unknown>
+      showOpenFilePicker: () => Promise<unknown>
+    }
+    w.result = ''
+    const file = {
+      name: 'test.json',
+      async getFile() {
+        return new File([w.result], this.name)
+      },
+      async createWritable() {
+        return {
+          async write(s: string) {
+            w.result = s
+          },
+          async close() {},
+        }
+      },
+    }
+    w.showOpenFilePicker = async () => [file]
+    w.showSaveFilePicker = async () => file
+  })
+  await launch(page, true)
+  await button(page, 'Start tom portefølje').click()
+  const toggle = page.getByRole('switch', { name: 'Automatisk lagring i denne økten' })
+  const read = () => page.evaluate(() => JSON.parse((window as unknown as { result: string }).result))
+  async function add() {
+    await button(page, 'Legg til kjøp').click()
+    await page.getByPlaceholder('Hele aksjer').fill('3')
+    await page.locator('dialog button.primary').click()
+  }
+  await add()
+  await button(page, 'Lagre fil').click()
+  await expect(toggle).not.toBeChecked()
+  await button(page, 'Velg fil og lagre').click()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await add()
+  await expect(page.locator('.save-reminder')).toBeVisible()
+  expect((await read()).trades).toHaveLength(1)
+  await button(page, 'Lagre fil').click()
+  await toggle.check()
+  await button(page, 'Oppdater fil').click()
+  await expect(button(page, 'Lagret')).toBeVisible()
+  await add()
+  await expect(button(page, 'Lagret')).toBeVisible()
+  const out = await read()
+  expect(out.trades).toHaveLength(3)
+  await button(page, 'Angre').click()
+  await expect.poll(async () => (await read()).trades.length).toBe(2)
+  await button(page, 'Gjør om').click()
+  await expect.poll(async () => (await read()).trades.length).toBe(3)
+  await button(page, 'Åpne fil').click()
+  await button(page, 'Lagre fil').click()
+  await expect(toggle).not.toBeChecked()
+  await toggle.check()
+  await button(page, 'Oppdater fil').click()
+  await expect(button(page, 'Lagret')).toBeVisible()
+  expect(Object.keys(out)).toEqual(['format', 'version', 'trades', 'certificates'])
+  await page.evaluate(() => {
+    ;(window as unknown as { result: string }).result = 'endret annet sted'
+  })
+  await add()
+  await expect(page.getByRole('alert')).toContainText('Filen er endret')
+})
+
+test('viser en kontrollert sammenligning og gjenoppretter markedsverdi', async ({ page }) => {
+  await launch(page)
+  await page.locator('.demo').click()
+  const price = page.locator('.callout>strong')
+  const original = await price.textContent()
+  await page.locator('[href="#data"]').click()
+  await button(page, 'Prøv sluttkurs').click()
+  await page.locator('[href="#home"]').click()
+  await expect(page.locator('main')).toContainText('Sammenligning med sluttkurs')
+  await expect(price).not.toHaveText(original!)
+  await page.locator('[href="#data"]').click()
+  await button(page, 'Tilbake til markedsverdi').click()
+  await page.locator('[href="#home"]').click()
+  await expect(price).toHaveText(original!)
+})
+test('samme applikasjon på en GitHub Pages-lignende undermappe', async ({ page }) => {
+  const { createServer } = await import('node:http')
+  const server = createServer(async (req, res) => {
+    const path =
+      req.url === '/mitt-repo/'
+        ? 'index.html'
+        : req.url === '/mitt-repo/ACN-Skatt.html'
+          ? 'ACN-Skatt.html'
+          : req.url?.match(/^\/mitt-repo\/(assets\/[A-Za-z0-9_-]+\.(?:js|css))$/)?.[1]
+    if (!path) return res.writeHead(404).end()
+    const mime = path.endsWith('.js') ? 'text/javascript' : path.endsWith('.css') ? 'text/css' : 'text/html'
+    res.writeHead(200, { 'Content-Type': mime + '; charset=utf-8' }).end(await readFile('dist/' + path))
+  })
+  await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+  try {
+    const browserErrors: string[] = []
+    page.on('pageerror', (e) => browserErrors.push(e.message))
+    const binding = server.address()
+    if (!binding || typeof binding === 'string') throw Error('Lokal testserver er utilgjengelig')
+    await page.goto('http://127.0.0.1:' + binding.port + '/mitt-repo/')
+    await expect(page.locator('.entry-footer a[download]')).toHaveAttribute('href', './ACN-Skatt.html')
+    await page.locator('.version').click()
+    await expect(page.locator('dialog .release-list section')).toHaveCount(9)
+    const downloaded = page.waitForEvent('download')
+    await page.locator('dialog [download]').click()
+    expect(
+      (await readFile(await (await downloaded).path())).equals(await readFile('artifacts/ACN-Skatt.html')),
+    ).toBe(true)
+    await page.getByRole('dialog').getByRole('button').first().click()
+    await page.locator('.demo').click({ timeout: 5000 })
+    await page.locator('[href="#report"]').click()
+    await expect(page.locator('.reportrow')).toHaveCount(8)
+    expect(browserErrors).toEqual([])
+  } finally {
+    server.close()
+  }
+})
+test('flere kjøp, V2A og trekk, deretter redigering og sletting', async ({ page }) => {
+  await launch(page)
+  await button(page, 'Start tom portefølje').click()
+  await page.locator('[href="#trades"]').click()
+  await button(page, 'Flere ESPP-kjøp samtidig').click()
+  await page.getByLabel('01.05.2023').fill('6')
+  await page.getByLabel('01.11.2023').fill('4')
+  await button(page, 'Legg til 2 kjøp').click()
+  await page.locator('[href="#tax"]').click()
+  const year = page.getByLabel('År for kildeskatt')
+  await expect(year).toHaveValue('0')
+  await year.selectOption('2025')
+  await expect(page.locator('.tax-grid tbody tr')).toHaveCount(4)
+  await button(page, 'Bruk V2A 14.02.2025').click()
+  await expect(page.locator('.tax-grid s')).toHaveCount(1)
+  await expect(page.locator('.tax-grid')).toContainText('Kun i økten')
+  await button(page, 'Legg til V2A').click()
+  await page.getByLabel('Aktiv fra').fill('2024-07-01')
+  await button(page, 'Lagre V2A').click()
+  await expect(page.locator('main')).toContainText('31.12.2029')
+  await expect(page.locator('.tax-grid s')).toHaveCount(4)
+  await expect(page.locator('.tax-grid')).not.toContainText('Kun i økten')
+  await expect(page.locator('.taxcards strong').first()).toContainText('0,00')
+  await page.locator('[href="#trades"]').click()
+  await button(page, 'Rediger 01.05.2023').click()
+  await page.getByPlaceholder('Hele aksjer').fill('8')
+  await button(page, 'Lagre endring').click()
+  await button(page, 'Rediger 01.11.2023').click()
+  page.once('dialog', (d) => d.accept())
+  await button(page, 'Slett').click()
+  await expect(page.locator('tbody tr')).toHaveCount(1)
+  await page.locator('[href="#home"]').click()
+  await expect(page.locator('.heroStats')).toContainText('8 aksjer')
+})
+test('fem startvalg, tilbake fra tom portefølje, demo og grafvalg uavhengig av år', async ({ page }) => {
+  await launch(page)
+  await expect(page.locator('aside,nav,header')).toHaveCount(0)
+  for (const label of [
+    'Fortsett der du slapp',
+    'Start tom portefølje',
+    'Tidligere kalkulator',
+    'Excel eller CSV',
+    'Utforsk demo',
+  ])
+    await expect(button(page, label)).toBeVisible()
+  await button(page, 'Start tom portefølje').click()
+  await button(page, 'Tilbake til start').click()
+  await button(page, 'Utforsk demo').click()
+  await expect(page.locator('.heroStats')).toContainText('USD/NOK')
+  await button(page, 'USD').click()
+  await expect(page.locator('.chart')).toHaveAttribute('aria-label', /USD/)
+  await expect(page.locator('.returns')).toContainText('Etter skatt ved salg nå')
+  await page.locator('.return-details > summary').click()
+  await expect(page.locator('.returns')).toContainText('15 %')
+  await page.locator('.returns input[type=checkbox]').check()
+  await page.locator('[href="#div"]').click()
+  const charts = page.locator('.divplots .chart')
+  const original = await charts.evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))
+  expect(original[0]).toMatch(/^2005 /)
+  expect(original[1]).toMatch(/^2018 /)
+  const sum = await page.locator('.sumdiv strong').innerText()
+  await page.getByLabel('Utbetalingsår').selectOption('2020')
+  await expect(page.locator('main')).toContainText('Utbetalinger i 2020')
+  await expect(page.locator('.sumdiv strong')).toHaveText(sum)
+  expect(await charts.evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))).toEqual(original)
+  await button(page, 'Per utbetaling').click()
+  await expect(charts.first()).toHaveAttribute('aria-label', /^\d\d\.\d\d\.2005 /)
+  await button(page, 'Per år').click()
+  await expect(charts.first()).toHaveAttribute('aria-label', original[0]!)
+  for (const route of ['shield', 'report', 'tax', 'div']) {
+    await page.locator('[href="#' + route + '"]').click()
+    const picker = page.locator('.period-picker')
+    const icon = await picker.locator('svg').boundingBox()
+    const select = await picker.locator('select').boundingBox()
+    expect(icon!.x + icon!.width).toBeLessThanOrEqual(select!.x)
+    if (route === 'shield') await expect(page.locator('main')).toContainText('Brutto utbytte')
+  }
+  await page.locator('[href="#home"]').click()
+  await expect(page.locator('.returns input[type=checkbox]')).toBeChecked()
+  await button(page, 'Avslutt demo').click()
+  await expect(page.locator('.welcome')).toBeVisible()
+  await button(page, 'Utforsk demo').click()
+  await expect(page.locator('.returns input[type=checkbox]')).not.toBeChecked()
+})
+test('åpner og lagrer vanlig JSON uten midlertidig V2A', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'))
+  await launch(page)
+  const portfolio = {
+    format: 'acn-skatt',
+    version: 1,
+    trades: [{ id: 'test', day: '2022-05-01', kind: 'espp', qty: 10, bank: 'UBS' }],
+    certificates: [],
+  }
+  await page.locator('.json-input').setInputFiles({
+    name: 'aksjer.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(portfolio)),
+  })
+  const after = page.locator('.returns .net-result')
+  const before = await after.innerText()
+  await page.locator('[href="#tax"]').click()
+  const gross = await page.locator('.taxcards strong').first().innerText()
+  await button(page, 'Bruk V2A 14.02.2025').click()
+  await expect(page.locator('.taxcards strong').first()).not.toHaveText(gross)
+  await page.locator('[href="#home"]').click()
+  await expect(after).not.toHaveText(before)
+  await button(page, 'Lagre fil').click()
+  await expect(page.locator('dialog')).toContainText('Safari')
+  await expect(page.locator('dialog input[type=checkbox]').last()).not.toBeChecked()
+  const event = page.waitForEvent('download')
+  await button(page, 'Last ned fil').click()
+  const file = await event
+  expect(file.suggestedFilename()).toBe('aksjer_2026-12-26_13-00-00.json')
+  const restored = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(restored).toEqual(portfolio)
+  await page.reload()
+  await page.locator('.json-input').setInputFiles({
+    name: file.suggestedFilename(),
+    mimeType: 'application/json',
+    buffer: await readFile(await file.path()),
+  })
+  await expect(after).toHaveText(before)
+})
+
+test('avviser skadet fil og beholder en ulagret portefølje hvis brukeren avbryter', async ({ page }) => {
+  await launch(page)
+  const input = page.locator('.json-input')
+  const invalid = { name: 'feil.json', mimeType: 'application/json', buffer: Buffer.from('{') }
+  await input.setInputFiles(invalid)
+  await expect(page.locator('dialog [role=alert]')).toContainText('Ugyldig fil')
+  await expect(page.locator('.file-panes pre')).toHaveCount(2)
+  await page.keyboard.press('Escape')
+  await button(page, 'Start tom portefølje').click()
+  await button(page, 'Legg til kjøp').click()
+  await page.getByPlaceholder('Hele aksjer').fill('5')
+  await page.locator('dialog button.primary').click()
+  await expect(page.locator('.save-reminder')).toBeVisible()
+  page.once('dialog', (d) => d.dismiss())
+  await input.setInputFiles(invalid)
+  await expect(page.locator('.heroStats')).toContainText('5 aksjer')
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+test('Åpne fil har samme bakgrunn som skattemeldingskortet, også ved hover og i mørk modus', async ({
+  page,
+}) => {
+  await launch(page)
+  const open = button(page, 'Fortsett der du slapp')
+  const surface = () =>
+    open.evaluate((e) => {
+      const s = getComputedStyle(e)
+      return { image: s.backgroundImage, edge: s.borderTopColor, transition: s.transitionProperty }
+    })
+  const light = await surface()
+  expect(light.image).toContain('linear-gradient')
+  expect(light.transition).not.toContain('background-image')
+  await open.hover()
+  await expect.poll(async () => (await surface()).edge).not.toEqual(light.edge)
+  expect((await surface()).image).toEqual(light.image)
+  await button(page, 'Utforsk demo').click()
+  const card = page.locator('.callout')
+  await expect(card).toHaveCSS('background-image', light.image)
+  await button(page, 'Mørk modus').click()
+  const dark = await card.evaluate((e) => getComputedStyle(e).backgroundImage)
+  expect(dark).not.toEqual(light.image)
+  await button(page, 'Avslutt demo').click()
+  await expect(open).toHaveCSS('background-image', dark)
+  await open.focus()
+  await expect(open).toBeFocused()
+  await open.hover()
+  await expect(open).toHaveCSS('background-image', dark)
+})
+test('startvalgene forklarer Excel-importen og sjekker filtypen ved åpning', async ({ page }) => {
+  await launch(page)
+  await expect(page.locator('#excel-text')).toContainText('tidligere skjermingskalkulatoren')
+  await expect(page.locator('.json-input')).toHaveAttribute('accept', '.json')
+  const valid = { format: 'acn-skatt', version: 1, trades: [], certificates: [] }
+  await page.locator('.json-input').setInputFiles({
+    name: 'annen.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(JSON.stringify(valid)),
+  })
+  await expect(page.getByRole('alert')).toContainText('slutter på .json')
+  await expect(page.locator('nav')).toHaveCount(0)
+})
+test('kontrollerer kurslinje, hjelpetekst, avkastning og luft under utbyttegrafene', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'))
+  await launch(page)
+  await page.locator('.demo').click()
+  const tooltip = page.getByRole('tooltip')
+  const dates = button(page, 'Datoer for aksjekurs og valutakurs')
+  const row = page.locator('.quote-values')
+  await expect(row).toContainText(/ACN \$.*USD\/NOK/)
+  await expect(row).not.toContainText(/\d\d\.\d\d\.\d{4}/)
+  await expect(tooltip).toBeHidden()
+  await dates.hover()
+  await expect(tooltip).toBeVisible()
+  await expect(tooltip.locator('b')).toHaveCount(2)
+  await expect(tooltip.locator('b').first()).toHaveText(/\d\d\.\d\d\.\d{4}/)
+  await page.mouse.move(0, 0)
+  await expect(tooltip).toBeHidden()
+  await dates.focus()
+  await expect(tooltip).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(tooltip).toBeHidden()
+  for (const width of [1320, 961, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 920 })
+    const single = await row.evaluate(
+      (e) =>
+        e.scrollWidth <= e.clientWidth + 1 &&
+        e.clientHeight <= parseFloat(getComputedStyle(e).lineHeight) + 1,
+    )
+    expect(single, 'Kurslinje ved ' + width).toBe(true)
+    await dates.click()
+    await expect(tooltip).toBeVisible()
+    const pop = await tooltip.boundingBox()
+    const line = await row.boundingBox()
+    expect(pop!.x).toBeGreaterThanOrEqual(0)
+    expect(pop!.x + pop!.width).toBeLessThanOrEqual(width)
+    expect(pop!.y + pop!.height <= line!.y || pop!.y > line!.y + line!.height).toBe(true)
+    await page.keyboard.press('Escape')
+  }
+  await expect(page.locator('.return-values>div')).toHaveCount(3)
+  await expect(page.locator('.return-values')).toContainText('Uten ESPP-rabatt')
+  await page.locator('.return-details > summary').click()
+  for (const phrase of [
+    'Gevinst før skjerming',
+    'Skjerming brukt på gevinst',
+    'Fradragsberettiget tap',
+    'Faller bort ved salg',
+    'Lavere skatt på grunn av tap',
+    'Skatt på gevinst ved salg nå',
+  ]) {
+    await expect(page.locator('.return-details')).toContainText(phrase)
+  }
+  await page.setViewportSize({ width: 1280, height: 900 })
+  await page.locator('[href="#div"]').click()
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    await expect(page.locator('.divplots .plot')).toHaveCount(2)
+    const gaps = await page
+      .locator('.divplots .plot')
+      .evaluateAll((nodes) =>
+        nodes.map(
+          (chart) =>
+            chart.nextElementSibling!.getBoundingClientRect().top -
+            Math.max(
+              ...Array.from(chart.querySelectorAll('.tick'), (t) => t.getBoundingClientRect().bottom),
+            ),
+        ),
+      )
+    expect(Math.min(...gaps)).toBeGreaterThan(12)
+  }
+})
+
+test('avkastningsforklaringen er lukket ved start og kan åpnes uavhengig av regnestykket', async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'))
+  await launch(page)
+  await button(page, 'Utforsk demo').click()
+  const why = page.locator('.explanation > summary')
+  const explain = page.locator('.explanation p').first()
+  const math = page.locator('.return-details > summary')
+  const steps = page.locator('.return-details .steps').first()
+  const result = page.locator('.net-result')
+  await expect(why).toBeVisible()
+  const before = await result.textContent()
+  await expect(explain).toBeHidden()
+  await expect(page.locator('.scope-note')).toBeHidden()
+  await expect(steps).toBeHidden()
+  await why.click()
+  await expect(explain).toBeVisible()
+  await expect(page.locator('.scope-note')).toBeVisible()
+  await expect(steps).toBeHidden()
+  await math.click()
+  await expect(steps).toBeVisible()
+  await why.focus()
+  await page.keyboard.press('Enter')
+  await expect(explain).toBeHidden()
+  await expect(steps).toBeVisible()
+  await expect(result).toHaveText(before!)
+  await page.setViewportSize({ width: 360, height: 820 })
+  await why.click()
+  await expect(explain).toBeVisible()
+  await why.click()
+  await expect(explain).toBeHidden()
+})
+
+test('gir vei fra ukjent kalkulator til to kolonner i første Excel-ark', async ({ page }) => {
+  await launch(page)
+  const serial = Date.parse('2024-05-01') / 86400000 + 24107
+  const payload = {
+    name: 'to-ark.xlsx',
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(
+      zipSync({
+        'xl/workbook.xml': strToU8(
+          '<workbook xmlns:r="urn:r"><workbookPr date1904="1"/><sheets><sheet name="Kjøp" r:id="rId2"/><sheet name="Annet" r:id="rId1"/></sheets></workbook>',
+        ),
+        'xl/_rels/workbook.xml.rels': strToU8(
+          '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Target="/xl/worksheets/sheet2.xml"/></Relationships>',
+        ),
+        'xl/worksheets/sheet1.xml': strToU8(
+          '<worksheet><row r="1"><c r="A1"><v>2024-11-01</v></c><c r="B1"><v>999</v></c></row></worksheet>',
+        ),
+        'xl/worksheets/sheet2.xml': strToU8(
+          '<worksheet><row r="1"><c r="A1"><v>' +
+            serial +
+            '</v></c><c r="B1"><v>17</v></c></row></worksheet>',
+        ),
+      }),
+    ),
+  }
+  await button(page, 'Tidligere kalkulator').click()
+  await page.locator('dialog input[type=file]').setInputFiles(payload)
+  await button(page, 'Bytt til enkel Excel eller CSV').click()
+  await page.locator('dialog input[type=file]').setInputFiles(payload)
+  await expect(page.locator('dialog tbody')).toContainText('01.05.2024')
+  await expect(page.locator('dialog tbody tr')).toHaveCount(1)
+  await button(page, 'Legg til 1 kjøp').click()
+  await expect(page.locator('.heroStats')).toContainText('17 aksjer')
+})

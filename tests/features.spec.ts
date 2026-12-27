@@ -1,0 +1,482 @@
+import { test, expect, type Page } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { readFileSync } from 'node:fs'
+const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+const app = pathToFileURL(resolve('artifacts/ACN-Skatt.html')).href
+const nav = (p: Page, id: string) => p.locator('nav [href="#' + id + '"]').click()
+const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
+const buy = { id: 'a', day: '2025-01-06', kind: 'buy', qty: 1, price: 100, bank: 'UBS', fx: 10 }
+const book = (trades: unknown[]) => ({
+  format: 'acn-skatt',
+  version: 1,
+  trades,
+  certificates: [],
+})
+const open = async (p: Page, b: unknown) => {
+  await p.locator('.json-input').setInputFiles({
+    name: 'demo.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(b)),
+  })
+  await expect(p.locator('.heroStats')).toBeVisible()
+}
+async function save(p: Page) {
+  await button(p, 'Lagre fil').click()
+  const event = p.waitForEvent('download')
+  await button(p, 'Last ned fil').click()
+  const file = await event
+  return { name: file.suggestedFilename(), book: JSON.parse(await readFile(await file.path(), 'utf-8')) }
+}
+test.beforeEach(async ({ page: p }) => {
+  await p.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'))
+  await p.addInitScript(() => {
+    Object.defineProperty(window, 'showSaveFilePicker', { value: undefined, configurable: true })
+    Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true })
+  })
+  await p.goto(app)
+})
+test('versjon, språk, rapport og valg av utskrift', async ({ page: p }) => {
+  await expect(p.locator('.version')).toContainText(version)
+  await p.locator('.lang').click()
+  await p.locator('.version').click()
+  await expect(p.locator('dialog')).toContainText('Release notes')
+  await p.keyboard.press('Escape')
+  await p.reload()
+  await expect(p.locator('html')).toHaveAttribute('lang', 'en')
+  await p.locator('.demo').click()
+  await p.locator('.pieces summary').first().click()
+  await expect(p.locator('.bar-row').first()).toContainText('Share price')
+  await nav(p, 'report')
+  const before = await p.locator('.reportrow strong').allTextContents()
+  await expect(p.locator('.annual')).toContainText('Deduction for risk-free return')
+  await p.locator('.print-choice select').selectOption({ index: 1 })
+  await p.emulateMedia({ media: 'print' })
+  await expect(p.locator('.annual table').first()).toBeHidden()
+  await expect(p.locator('.annual .report-main').first()).toBeVisible()
+  await p.emulateMedia({ media: 'screen' })
+  await p.locator('.lang').click()
+  await expect(p.locator('h1')).toContainText('Skattemelding')
+  expect((await p.locator('.reportrow strong').allTextContents()).map((s) => s.replace(/\D/g, ''))).toEqual(
+    before.map((s) => s.replace(/\D/g, '')),
+  )
+})
+test('innliming, hull, utelatte rader og angre en hel import', async ({ page: p }) => {
+  await button(p, 'Start tom portefølje').click()
+  await nav(p, 'trades')
+  await button(p, 'Lim inn kjøp').click()
+  await p.locator('textarea').fill('01.05.2024 5\n01.05.2025 3\n01.05.2025 3\n2027-02-01 2\n2024-05-02 1')
+  await button(p, 'Forhåndsvis').click()
+  await expect(p.locator('dialog')).toContainText('8 aksjer · 3 utelatt')
+  await p.getByLabel('Bank rad 2').fill('DNB')
+  await button(p, 'Legg til 2 kjøp').click()
+  await p.locator('.rounds summary').click()
+  await p.locator('.rounds .line').filter({ hasText: '01.11.2024' }).getByText('Deltok ikke').click()
+  await expect(p.locator('.rounds')).toContainText('01.11.2024 · Deltok ikke')
+  await p.locator('.history button').first().click()
+  await p.locator('.history button').first().click()
+  await expect(p.locator('main tbody tr')).toHaveCount(0)
+  await p.locator('.history button').last().click()
+  await expect(p.locator('main tbody tr')).toHaveCount(2)
+  await p.locator('main tbody tr button.link').first().click()
+  await expect(p.locator('dialog')).toContainText('Bank ved kjøp · DNB')
+  await button(p, 'Per aksje').click()
+  await expect(p.locator('dialog tbody tr')).toHaveCount(2)
+  await p.keyboard.press('Escape')
+  const result = await save(p)
+  expect(result.book.trades.map((t: { bank: string }) => t.bank)).toEqual(['UBS', 'DNB'])
+  await p.setViewportSize({ width: 320, height: 780 })
+  expect(await p.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
+})
+test('slipp fil, prøv delsalg og årsskifte, lagre kun virkelig salg med valgt kjøp', async ({
+  page: p,
+}) => {
+  const original = book([buy, { ...buy, id: 'b', price: 120 }])
+  await p.locator('.choice.primary').evaluate((el, raw) => {
+    const dt = new DataTransfer()
+    dt.items.add(new File([raw], 'aksjer_2026-12-01_13-00-00.json', { type: 'application/json' }))
+    el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: dt }))
+  }, JSON.stringify(original))
+  await expect(p.locator('.heroStats')).toContainText('2 aksjer')
+  await nav(p, 'simulate')
+  const params = p.locator('.form-grid input')
+  await params.nth(0).fill('1')
+  await params.nth(1).fill('130')
+  await params.nth(2).fill('10')
+  await expect(p.locator('.calcbox .line strong')).toHaveText('300,00 kr')
+  await p.locator('.split-pick input').first().fill('0')
+  await p.locator('.split-pick input').last().fill('1')
+  await expect(p.locator('.calcbox .line strong')).toHaveText('100,00 kr')
+  await button(p, 'Før og etter årsskiftet').click()
+  await expect(p.locator('.scenario')).toHaveCount(2)
+  const unchanged = await save(p)
+  expect(unchanged.book).toEqual(original)
+  expect(unchanged.name).toBe('aksjer_2026-12-26_13-00-00.json')
+  await nav(p, 'trades')
+  await button(p, 'Registrer salg').click()
+  await p.locator('dialog input[type=date]').fill('2025-03-03')
+  await p.getByPlaceholder('Hele aksjer').fill('1')
+  await p.getByPlaceholder('0,00').first().fill('130')
+  await p.locator('dialog details summary').click()
+  await p.getByPlaceholder('Bruk felles kurs').fill('10')
+  await p.locator('.split-pick input').first().fill('0')
+  await p.locator('.split-pick input').last().fill('1')
+  await p.locator('dialog button.primary').click()
+  await nav(p, 'report')
+  await expect(
+    p.locator('.reportrow').filter({ hasText: 'Gevinst etter skjerming' }).locator('strong'),
+  ).toHaveText('100 kr')
+  expect((await save(p)).book.trades[2].picks).toEqual([{ id: 'b', qty: 1 }])
+})
+test('V2A for én av to banker, kalenderfil, utløp og neste utbetaling', async ({ page: p }) => {
+  await open(
+    p,
+    book([
+      { ...buy, qty: 10 },
+      { ...buy, qty: 10, bank: 'DNB', id: 'b' },
+    ]),
+  )
+  await nav(p, 'tax')
+  await button(p, 'Legg til V2A').click()
+  await p.locator('dialog select').selectOption('UBS')
+  await p.getByLabel('Aktiv fra').fill('2021-11-01')
+  await button(p, 'Lagre V2A').click()
+  await expect(p.locator('main')).toContainText('V2A utløper snart')
+  const row = p.locator('.tax-grid tbody tr').first()
+  await expect(row.locator('.v2a-row').first()).toContainText('Registrert')
+  await expect(row.locator('.v2a-row').last()).toContainText('Bruk V2A')
+  const download = p.waitForEvent('download')
+  await button(p, 'Påminnelse om fornyelse').click()
+  const content = await readFile(await (await download).path(), 'utf8')
+  expect(content).toContain('BEGIN:VEVENT')
+  expect(content).not.toMatch(/UBS|DNB|aksjer/)
+  await nav(p, 'div')
+  await expect(p.locator('.next-payment')).toContainText('12.02.2027')
+  await expect(p.locator('.next-payment')).toContainText('$34,20')
+  await expect(p.locator('.next-payment')).toContainText('$25,64')
+})
+
+test('flytting etter ex-dagen, delvis utbetaling, banktall og angre', async ({ page: p }) => {
+  const original = {
+    ...book([
+      { ...buy, qty: 10 },
+      { day: '2025-02-01', id: 'm', kind: 'move', bank: 'UBS', qty: 10, to: 'DNB' },
+    ]),
+    certificates: [{ from: '2025-01-01', bank: 'UBS' }],
+  }
+  await open(p, original)
+  await expect(p.locator('.heroStats')).toContainText('1 bank · ACN')
+  await nav(p, 'tax')
+  const row = p.locator('.tax-grid tbody tr').filter({ hasText: '14.02.2025' })
+  await expect(row.locator('td b').first()).toHaveText('0,00')
+  await row.locator('summary').click()
+  await row.locator('input').first().fill('6')
+  await row.locator('input').last().fill('4')
+  await button(p, 'Bruk fordeling').click()
+  await expect(row.locator('td b').first()).not.toHaveText('0,00')
+  await p.locator('.history button').first().click()
+  await expect(row.locator('td b').first()).toHaveText('0,00')
+})
+test('mellomliggende underskudd vises også etter senere kjøp og tastefeil gir varsel', async ({
+  page: p,
+}) => {
+  await open(
+    p,
+    book([
+      { ...buy, qty: 10 },
+      { ...buy, id: 's', day: '2025-02-03', bank: 'DNB', qty: 4, kind: 'sale' },
+      { ...buy, id: 'b', day: '2025-02-04', bank: 'DNB', qty: 4 },
+    ]),
+  )
+  await expect(p.locator('main')).toContainText('DNB · 03.02.2025 · Mangler 4')
+  await nav(p, 'trades')
+  await button(p, 'Registrer salg').click()
+  await p.getByPlaceholder('Hele aksjer').fill('10')
+  await p.getByPlaceholder('0,00').first().fill('2400')
+  await expect(p.locator('dialog')).toContainText('Er dette totalbeløpet?')
+})
+
+test('gammel frakoblet kopi varsler om markedsverdi og viser ferdige år', async ({ page: p }) => {
+  await p.clock.setFixedTime(new Date('2040-06-18T12:00:00Z'))
+  await p.reload()
+  await p.locator('.demo').click()
+  await expect(p.locator('main')).toContainText('Markedsverdien bygger på eldre kurser')
+  await expect(p.locator('main')).toContainText('År med fullstendig tallgrunnlag')
+  await button(p, 'Se oppdateringer').click()
+  await expect(p.locator('main')).toContainText('Fellesdata')
+})
+
+test('viser felthjelp ved ugyldig JSON og beholder forrige portefølje til en gyldig fil åpnes', async ({
+  page: p,
+}) => {
+  await open(p, book([buy]))
+  const invalid = { ...book([buy]), certificates: [{ from: '2024-02-01' }] }
+  await p.locator('.json-input').setInputFiles({
+    name: 'bank.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(invalid)),
+  })
+  await expect(p.locator('dialog [role=alert]')).toContainText('certificates[0].bank')
+  const panels = p.locator('.file-panes pre')
+  await expect(panels).toHaveCount(2)
+  await expect(panels.last().locator('mark')).toContainText('"bank"')
+  expect(JSON.parse(await panels.first().innerText())).toEqual(invalid)
+  await p.locator('.field-reference summary').click()
+  const guide = p.locator('dialog .field-reference')
+  for (const field of [
+    'format',
+    'version',
+    'trades',
+    'certificates',
+    'skipped',
+    'dividendBanks',
+    'qty',
+    'picks',
+    'from',
+    'until',
+  ]) {
+    await expect(
+      guide
+        .locator('dt')
+        .filter({ hasText: new RegExp('^' + field + '$') })
+        .first(),
+    ).toBeVisible()
+  }
+  await expect(guide).toContainText('UBS utbytte for 6 aksjer og DNB for 4')
+  await expect(button(p, 'Fullstendig')).toHaveAttribute('aria-pressed', 'true')
+  await button(p, 'Enkelt').click()
+  expect(JSON.parse(await panels.last().innerText()).trades).toHaveLength(2)
+  await expect(panels.last().locator('mark')).toHaveCount(0)
+  const next = p.waitForEvent('download')
+  await button(p, 'Last ned eksempel').click()
+  const sample = await readFile(await (await next).path())
+  expect(JSON.parse(sample.toString())).toEqual(JSON.parse(await panels.last().innerText()))
+  await p.keyboard.press('Escape')
+  await expect(p.locator('.heroStats')).toContainText('1 aksje')
+  await p.locator('.json-input').setInputFiles({
+    name: 'ugyldig.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{"x": "<img onerror=alert(1)>",}'),
+  })
+  await expect(p.locator('.file-panes img')).toHaveCount(0)
+  await expect(panels.first()).toContainText('<img')
+  const picker = p.waitForEvent('filechooser')
+  await button(p, 'Velg fil på nytt').click()
+  await (await picker).setFiles({ name: 'eksempel.json', mimeType: 'application/json', buffer: sample })
+  await expect(p.locator('.heroStats')).toContainText('12 aksjer')
+})
+test('leser CSV, retter bank, skjuler avklarte ESPP-hull og beholder valgene i JSON', async ({
+  page: p,
+}) => {
+  await button(p, 'Excel eller CSV').click()
+  await p.locator('dialog input[type=file]').setInputFiles({
+    name: 'liste.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('\uFEFFDato;Antall aksjer\r\n01.11.2025;4\r\n2026-11-01;10'),
+  })
+  await expect(p.locator('dialog tbody select')).toHaveCount(0)
+  await button(p, 'Rediger type og bank').click()
+  await p.getByLabel('Bank rad 2').fill('DNB')
+  await button(p, 'Vis enkel oversikt').click()
+  await expect(p.locator('dialog tbody')).toContainText('DNB')
+  await button(p, 'Legg til 2 kjøp').click()
+  await nav(p, 'trades')
+  await p.locator('.rounds summary').click()
+  await button(p, 'Deltok ikke').click()
+  await expect(p.locator('.rounds')).toHaveCount(0)
+  const result = await save(p)
+  expect(result.book.trades.map((t: typeof buy) => t.bank)).toEqual(['DNB', 'UBS'])
+  expect(result.book.skipped).toEqual(['2026-05-01'])
+})
+test('tilpasset V2A-periode styrer både utbetalinger og kalenderfil og kan redigeres', async ({
+  page: p,
+}) => {
+  await open(p, book([buy]))
+  await nav(p, 'tax')
+  await expect(p.locator('main input[type=date]')).toHaveCount(0)
+  await button(p, 'Legg til V2A').click()
+  await p.getByLabel('Aktiv fra').fill('2025-01-06')
+  const until = p.getByLabel('Gyldig til og med')
+  await expect(until).toHaveValue('2030-12-31')
+  await until.fill('2027-09-01')
+  await button(p, 'Lagre V2A').click()
+  await p.locator('.reminder-group select').selectOption('30')
+  const next = p.waitForEvent('download')
+  await button(p, 'Påminnelse om fornyelse').click()
+  const file = await next
+  expect(file.suggestedFilename()).toBe('V2A-2027-09-01.ics')
+  const ics = await readFile(await file.path(), 'utf-8')
+  expect(ics).toContain('DTSTART;VALUE=DATE:20270802')
+  expect(ics).toContain('BEGIN:VALARM')
+  await p.getByRole('button', { name: /Rediger V2A/ }).click()
+  await until.fill('2025-02-14')
+  await button(p, 'Lagre V2A').click()
+  await expect(p.locator('.reminder-group')).toHaveCount(0)
+  await expect(p.locator('.tax-grid .v2a-row .green')).toHaveCount(1)
+  expect((await save(p)).book.certificates).toEqual([
+    { bank: 'UBS', from: '2025-01-06', until: '2025-02-14' },
+  ])
+})
+test('viser grunnlaget bak skjerming, salg, utbytte og kildeskatt med samme summer som kortene', async ({
+  page: p,
+}) => {
+  await p.locator('.demo').click()
+  await nav(p, 'report')
+  const shield = p.locator('.report-sums .card').first()
+  const amount = await shield
+    .locator('.line')
+    .filter({ hasText: 'Brukt på utbytte' })
+    .locator('strong')
+    .innerText()
+  await p.locator('.report-main .trace-trigger').first().click()
+  const total = p.locator('.trace-total strong')
+  await expect(total).toHaveText(amount)
+  await p.locator('.trace-row>button').nth(2).click()
+  const detail = p.locator('.trace-parts')
+  for (const text of ['Ex-dato', 'USD/NOK', 'Egen registrering', 'Fellesdata', 'Brukt på utbytte'])
+    await expect(detail).toContainText(text)
+  await p.locator('.trace select').selectOption('gain')
+  await expect(p.locator('.trace-row')).toHaveCount(2)
+  await p.keyboard.press('Escape')
+  await nav(p, 'tax')
+  for (const card of await p.locator('.taxcards .card').all()) {
+    await card.locator('.trace-trigger').click()
+    await expect(total).toHaveText(await card.locator('strong').innerText())
+    await p.keyboard.press('Escape')
+  }
+  await nav(p, 'div')
+  await p.locator('.sumdiv .trace-trigger').click()
+  await expect(total).toHaveText(await p.locator('.sumdiv strong').innerText())
+  await p.locator('.trace select').selectOption('usd')
+  await expect(total).toContainText('$')
+  await p.keyboard.press('Escape')
+  await nav(p, 'home')
+  await p.locator('.lang').click()
+  await expect(p.locator('.trace-trigger')).toHaveCount(1)
+  await expect(p.locator('.card').filter({ has: p.locator('.trace-trigger') })).toContainText('ESPP')
+  await p.locator('.trace-trigger').click()
+  await expect(p.locator('.trace')).toContainText('How this figure is calculated')
+  await p.setViewportSize({ width: 320, height: 750 })
+  await p.locator('.trace-row>button').first().click()
+  expect(await p.locator('.trace').evaluate((e) => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1)
+})
+
+test('viser kontakt og ansvar uten å legge en e-postadresse i siden', async ({ page: p }) => {
+  const contact = p.locator('.creator button')
+  const address = ['simen', 'fondevik'].join('.') + '@' + ['accenture', 'com'].join('.')
+  await expect(contact).toHaveText('Simen Keiland Fondevik')
+  expect((await p.content()).toLowerCase()).not.toContain(address)
+  await expect(p.locator('a[href^="mailto:"]')).toHaveCount(0)
+  // Capture the intent locally. Never start an external application during a test.
+  await p.evaluate(() => {
+    HTMLAnchorElement.prototype.click = function () {
+      document.documentElement.dataset.contact = this.href
+    }
+  })
+  await contact.evaluate((b) => (b as HTMLButtonElement).click())
+  await expect(p.locator('html')).not.toHaveAttribute('data-contact')
+  await contact.click()
+  await expect(p.locator('html')).toHaveAttribute('data-contact', 'mailto:' + address)
+  await expect(p.locator('a[href^="mailto:"]')).toHaveCount(0)
+  await p.locator('.entry-footer .disclaimer').click()
+  await expect(p.locator('dialog')).toContainText('Jeg bruker selv appen')
+  await p.keyboard.press('Escape')
+  await p.locator('.demo').click()
+  await expect(contact).toBeVisible()
+  await button(p, 'Flere detaljer').click()
+  await expect(p.locator('nav [href="#shield"]')).toHaveClass(/active/)
+  await nav(p, 'report')
+  await p.locator('.lang').click()
+  await p.locator('.report-main .disclaimer').click()
+  await expect(p.locator('dialog')).toContainText('my own tax return')
+  await p.keyboard.press('Escape')
+  await p.locator('footer .disclaimer').click()
+  await expect(p.locator('dialog')).toContainText('Disclaimer')
+})
+test('egen bank i V2A kan gjenbrukes ved kjøp og lagres uten tomme felt', async ({ page: p }) => {
+  await open(p, book([buy]))
+  await nav(p, 'tax')
+  const add = button(p, 'Legg til V2A'),
+    store = button(p, 'Lagre V2A')
+  const name = p.getByLabel('Navn på bank')
+  await add.click()
+  await p.locator('dialog select').selectOption('')
+  await name.fill('   ')
+  await expect(store).toBeDisabled()
+  await name.fill('  Min bank  ')
+  await p.getByLabel('Aktiv fra').fill('2025-01-01')
+  await store.click()
+  await expect(p.locator('.v2a-info b')).toHaveText('Min bank')
+  await add.click()
+  await p.locator('dialog select').selectOption('')
+  await name.fill('MIN BANK')
+  await p.getByLabel('Aktiv fra').fill('2025-01-01')
+  await expect(store).toBeDisabled()
+  await expect(p.locator('dialog [role=alert]')).toContainText('samme startdato')
+  await p.keyboard.press('Escape')
+  const result = await save(p)
+  expect(result.book).toEqual({ ...book([buy]), certificates: [{ bank: 'Min bank', from: '2025-01-01' }] })
+  await p.reload()
+  await open(p, result.book)
+  await nav(p, 'trades')
+  await button(p, 'Legg til kjøp').click()
+  await expect(p.locator('dialog select option').filter({ hasText: 'Min bank' })).toHaveCount(1)
+})
+test('bytter eksempel, velger snarveier og åpner den viste filen med korrekt bankfordeling', async ({
+  page: p,
+}) => {
+  await p.locator('.json-input').setInputFiles({
+    name: 'brutt.json',
+    mimeType: 'application/json',
+    buffer: Buffer.from('{'),
+  })
+  const sample = p.locator('.sample-file')
+  await expect(button(p, 'Enkelt')).toHaveAttribute('aria-pressed', 'true')
+  await button(p, 'Fullstendig').click()
+  const mark = sample.locator('mark')
+  await button(p, 'Vanlig salg').click()
+  await expect(mark).toContainText('"s1"')
+  await expect(mark).not.toContainText('"picks"')
+  await button(p, 'Fordelt salg').click()
+  await expect(mark).toContainText('"s2"')
+  await expect(mark).toContainText('"picks"')
+  await expect(mark).toContainText('"k3"')
+  await button(p, 'Bankfordeling').click()
+  await expect(mark).toContainText('"dividendBanks"')
+  await expect(sample).toContainText('DNB for 4')
+  const next = p.waitForEvent('download')
+  await button(p, 'Last ned eksempel').click()
+  const file = await next
+  expect(file.suggestedFilename()).toContain('fullstendig')
+  const data = JSON.parse(await readFile(await file.path(), 'utf8'))
+  expect(JSON.parse(await sample.locator('pre').innerText())).toEqual(data)
+  await p.keyboard.press('Escape')
+  await open(p, data)
+  expect((await save(p)).book).toEqual(data)
+  await nav(p, 'tax')
+  const row = p.locator('.tax-grid tbody tr').filter({ hasText: '14.02.2025' })
+  await expect(row.locator('.v2a-row').first()).toContainText('UBS · 6')
+  await expect(row.locator('.v2a-row').last()).toContainText('DNB · 4')
+  await expect(row.locator('td b')).toHaveText('1,48')
+  await row.locator('summary').click()
+  await button(p, 'Tilbakestill til før ex-dato').click()
+  await expect(row.locator('td b')).toHaveText('0,00')
+  await expect(row.locator('summary')).toContainText('Hvilken bank betalte utbyttet?')
+  expect((await save(p)).book).not.toHaveProperty('dividendBanks')
+})
+test('engelsk brukerveiledning inneholder begge eksemplene uten å måtte åpne en ugyldig fil', async ({
+  page: p,
+}) => {
+  await p.locator('.demo').click()
+  await p.locator('.lang').click()
+  await nav(p, 'help')
+  await p.locator('.example-guide summary').click()
+  await button(p, 'Complete').click()
+  await button(p, 'Paying banks').click()
+  await expect(p.locator('.sample-note')).toContainText('UBS paid dividends on 6 shares')
+  await button(p, 'Simple').click()
+  await expect(p.locator('.sample-file pre')).not.toContainText('dividendBanks')
+  await p.setViewportSize({ width: 320, height: 780 })
+  expect(await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1)
+})

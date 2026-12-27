@@ -1,0 +1,471 @@
+import { tr, translatedLabels } from './lib/i18n'
+import { computed, ref, shallowRef, watch } from 'vue'
+import {
+  blank,
+  banks,
+  demo,
+  nowYear,
+  patched,
+  validate,
+  today,
+  type Trade,
+  type Book,
+  type Patch,
+  type Kind,
+  date,
+  sorted,
+  rounds,
+  osloDay,
+} from './lib/model'
+import { bankHistory, bankNames } from './lib/inventory'
+import { diagnose } from './lib/diagnostics'
+import { calculate } from './lib/engine'
+import { deduction } from './lib/estimates'
+import {
+  deserialize,
+  InvalidContents,
+  download,
+  locked,
+  pickOpen,
+  requireJson,
+  pickSave,
+  serialize,
+  write,
+  type FileRef,
+} from './lib/files'
+export const pages = translatedLabels({
+  home: 'Oversikt',
+  trades: 'Transaksjoner',
+  report: 'Skattemelding',
+  shield: 'Skjerming',
+  div: 'Utbytte',
+  tax: 'Kildeskatt',
+  data: 'Kurser og satser',
+  help: 'Brukerveiledning',
+  simulate: 'Simuler salg',
+})
+export type Page = keyof typeof pages
+export const entered = ref(false)
+export const includePriorSales = ref(false)
+export const temporaryV2A = ref<Set<string>>(new Set())
+export const hasTemporary = computed(() => changes.value.length > 0 || temporaryV2A.value.size > 0)
+export const page = ref<Page>('home'),
+  menu = ref(false)
+export const modal = ref<
+  | ''
+  | 'edit'
+  | 'excel'
+  | 'table'
+  | 'invalid'
+  | 'save'
+  | 'unlock'
+  | 'batch'
+  | 'patch'
+  | 'file'
+  | 'paste'
+  | 'release'
+  | 'lot'
+>('')
+export const book = shallowRef<Book>(blank()),
+  changes = shallowRef<Patch[]>([])
+export const ordered = computed(() => sorted(book.value.trades))
+export const inventory = computed(() => bankHistory(ordered.value))
+export const bankList = computed(() => bankNames(book.value))
+// Suggestions include certificate-only banks without treating them as holdings.
+export const bankOptions = computed(() => [
+  ...new Set([...banks, ...bankList.value, ...book.value.certificates.map((c) => c.bank)]),
+])
+export function customBankName(value: string) {
+  const name = value.trim()
+  return (
+    bankOptions.value.find((b) => b === name) ??
+    bankOptions.value.find((b) => b.toLowerCase() === name.toLowerCase()) ??
+    name
+  )
+}
+export const lotId = ref('')
+export function viewLot(id: string) {
+  lotId.value = id
+  modal.value = 'lot'
+}
+export const missingRounds = computed(() => {
+  const seen = new Set(ordered.value.filter((t) => t.kind === 'espp').map((t) => t.day))
+  const since = [...seen][0]
+  const latest = rounds[0]
+  const last = [...seen].at(-1)
+  return rounds.filter(
+    (d) =>
+      since &&
+      d >= since &&
+      (d <= last! || d === latest) &&
+      !seen.has(d) &&
+      !book.value.skipped?.includes(d),
+  )
+})
+export const data = computed(() => patched(changes.value))
+export const reports = computed(() => calculate(book.value, data.value))
+export const deductions = computed(() =>
+  reports.value.flatMap((r) => r.payouts.map((p) => deduction(p, book.value, temporaryV2A.value))),
+)
+export const selected = ref(nowYear - 1)
+export const current = computed(() => reports.value.at(-1))
+export const report = computed(() => reports.value.find((r) => r.y === selected.value) ?? current.value)
+export const has = computed(() => !!book.value.trades.length)
+export const isDemo = ref(false),
+  dirty = ref(false),
+  fileName = ref(''),
+  activeSave = ref(false),
+  protectedFile = ref(false),
+  busy = ref(false)
+export const message = ref(''),
+  error = ref('')
+let timer: ReturnType<typeof setTimeout>
+export function toast(text: string) {
+  message.value = text
+  clearTimeout(timer)
+  timer = setTimeout(() => (message.value = ''), 4000)
+}
+export function issue(e: unknown) {
+  if (e instanceof DOMException && e.name === 'AbortError') return
+  error.value =
+    e instanceof SyntaxError
+      ? tr('Ugyldig fil. Velg en JSON-fil lagret fra ACN Skatt.')
+      : e instanceof Error
+        ? e.message
+        : tr('Handlingen mislyktes.')
+}
+export const invalidFile = shallowRef<ReturnType<typeof diagnose>>()
+function explainFile(raw: string, name: string, reason: unknown) {
+  invalidFile.value = diagnose(raw, name, reason)
+  staged = undefined
+  error.value = ''
+  modal.value = 'invalid'
+}
+export function close() {
+  invalidFile.value = undefined
+  staged = undefined
+  modal.value = ''
+  error.value = ''
+}
+export function go(p: Page) {
+  menu.value = false
+  page.value = p
+  if (location.hash !== '#' + p) location.hash = p
+  window.scrollTo({ top: 0 })
+}
+function hash() {
+  const p = location.hash.slice(1)
+  if (Object.hasOwn(pages, p)) page.value = p as Page
+  else page.value = 'home'
+  menu.value = false
+  window.scrollTo({ top: 0 })
+}
+hash()
+window.addEventListener('hashchange', hash)
+export const editing = ref<Trade>(),
+  kind = ref<Kind>('espp')
+export const daySuggestion = ref('')
+export function edit(k: Kind = 'espp', t?: Trade) {
+  daySuggestion.value = ''
+  editing.value = t
+  kind.value = k
+  modal.value = 'edit'
+}
+export const patchTarget = ref<{ kind: Patch['kind']; key: string }>()
+export function patch(k: Patch['kind'] = 'rates', id = '') {
+  patchTarget.value = { kind: k, key: id }
+  modal.value = 'patch'
+}
+let handle: FileRef | undefined,
+  pass = '',
+  lastRaw = ''
+let staged: { ref?: FileRef; raw: string; name: string } | undefined
+export const draftEnabled = ref(false)
+const draftKey = 'acn-skatt-v1-draft'
+function getDraft() {
+  try {
+    return localStorage.getItem(draftKey)
+  } catch {
+    return null
+  }
+}
+export const draft = ref(!!getDraft())
+export function clearDraft() {
+  try {
+    localStorage.removeItem(draftKey)
+    draft.value = false
+    draftEnabled.value = false
+  } catch {
+    issue(Error(tr('Nettleseren tillater ikke lokal lagring.')))
+  }
+}
+function writeDraft() {
+  if (draftEnabled.value && !isDemo.value && !protectedFile.value) {
+    try {
+      localStorage.setItem(draftKey, JSON.stringify(book.value))
+      draft.value = true
+    } catch {
+      draftEnabled.value = false
+      issue(Error(tr('Kunne ikke lagre utkastet i denne nettleseren. Lagre filen manuelt.')))
+    }
+  }
+}
+export function toggleDraft() {
+  if (draftEnabled.value) {
+    clearDraft()
+    return
+  }
+  if (draft.value && !confirm(tr('Erstatt det lokale utkastet i denne nettleseren?'))) return
+  draftEnabled.value = true
+  writeDraft()
+}
+function canReplace() {
+  if (busy.value) {
+    toast(tr('Vent til lagringen er ferdig.'))
+    return false
+  }
+  if (
+    !isDemo.value &&
+    (dirty.value || hasTemporary.value) &&
+    !confirm(tr('Ulagrede endringer og midlertidige valg forsvinner fra denne økten. Fortsette?'))
+  )
+    return false
+  return true
+}
+function load(b: Book, filename = '', ref?: FileRef, raw = '', password = '') {
+  undoStack.value = []
+  redoStack.value = []
+  handle = ref
+  canWriteCurrent.value = !!ref && /\.json$/i.test(filename)
+  pass = password
+  lastRaw = raw
+  entered.value = true
+  temporaryV2A.value = new Set()
+  includePriorSales.value = false
+  activeSave.value = false
+  fileName.value = filename
+  protectedFile.value = !!pass
+  isDemo.value = false
+  dirty.value = false
+  draftEnabled.value = false
+  changes.value = []
+  book.value = b
+  selected.value = Math.max(nowYear - 1, reports.value[0]?.y ?? 0)
+  staged = undefined
+  close()
+  go('home')
+}
+export function reset(example = false) {
+  if (!canReplace()) return
+  load(example ? demo() : blank())
+  isDemo.value = example
+  if (example) selected.value = 2025
+}
+export function exitPortfolio() {
+  if (!canReplace()) return
+  load(blank())
+  menu.value = false
+  entered.value = false
+  message.value = ''
+}
+export function restore() {
+  if (!canReplace()) return
+  try {
+    load(validate(JSON.parse(getDraft()!)))
+    dirty.value = true
+    draftEnabled.value = true
+  } catch (e) {
+    issue(e)
+  }
+}
+export async function openFile(file?: File) {
+  if (!canReplace()) return
+  try {
+    const ref = file ? undefined : await pickOpen()
+    const f = file ?? (await ref!.getFile())
+    requireJson(f.name)
+    if (f.size > 24 * 1024 ** 2) throw Error(tr('Filen er for stor.'))
+    const raw = await f.text()
+    staged = { ref, raw, name: f.name }
+    let protectedJson = false
+    try {
+      protectedJson = locked(raw)
+    } catch (e) {
+      explainFile(raw, f.name, e)
+      return
+    }
+    if (protectedJson) {
+      modal.value = 'unlock'
+      return
+    }
+    await unlock('', false)
+  } catch (e) {
+    issue(e)
+  }
+}
+export async function unlock(password: string, protectedJson = true) {
+  if (!staged) return
+  busy.value = true
+  try {
+    const { ref, raw, name } = staged
+    const attempt = staged
+    let next: Book
+    try {
+      next = await deserialize(raw, password)
+    } catch (e) {
+      if (attempt !== staged) return
+      if (e instanceof InvalidContents) explainFile(e.raw, name, e.reason)
+      else if (!protectedJson) explainFile(raw, name, e)
+      else issue(e)
+      return
+    }
+    if (attempt !== staged) return
+    load(next, name, ref, raw, password)
+    const latest = ordered.value.at(-1)
+    toast(
+      (!ref ? tr('Åpnet som kopi. ') : '') +
+        (latest ? tr('Siste handel · ') + date(latest.day) : tr('Porteføljen er åpnet.')),
+    )
+  } catch (e) {
+    issue(e)
+  } finally {
+    busy.value = false
+  }
+}
+async function autoSave() {
+  if (!activeSave.value || !handle || busy.value || !dirty.value) return
+  busy.value = true
+  try {
+    while (dirty.value && activeSave.value && handle) {
+      const snapshot = book.value
+      const raw = await serialize(snapshot, pass)
+      await write(handle, raw, lastRaw)
+      lastRaw = raw
+      if (book.value === snapshot) dirty.value = false
+    }
+  } catch (e) {
+    handle = undefined
+    canWriteCurrent.value = false
+    activeSave.value = false
+    issue(e)
+    error.value = tr('Automatisk lagring stoppet. ') + error.value + tr(' Lagre en kopi.')
+  } finally {
+    busy.value = false
+  }
+}
+export const undoStack = shallowRef<Book[]>([])
+export const redoStack = shallowRef<Book[]>([])
+export function stepHistory(undo: boolean) {
+  if (modal.value) return
+  const from = undo ? undoStack : redoStack,
+    to = undo ? redoStack : undoStack
+  const prev = from.value.at(-1)
+  if (!prev) return
+  to.value = [...to.value, book.value]
+  from.value = from.value.slice(0, -1)
+  commit(prev, undo ? tr('Endringen er angret.') : tr('Endringen er gjort om.'), true)
+}
+export function commit(next: Book, text = '', replay = false) {
+  const b = validate(next)
+  if (!replay) {
+    undoStack.value = [...undoStack.value.slice(-29), book.value]
+    redoStack.value = []
+  }
+  if (!entered.value) {
+    entered.value = true
+    go('home')
+  }
+  book.value = b
+  if (!reports.value.some((r) => r.y === selected.value)) selected.value = current.value?.y ?? nowYear - 1
+  close()
+  if (text) toast(text)
+  if (isDemo.value) return
+  dirty.value = true
+  writeDraft()
+  void autoSave()
+}
+export function setTrades(trades: Trade[], message: string) {
+  const skipped = book.value.skipped?.filter((d) => !trades.some((t) => t.day === d && t.kind === 'espp'))
+  commit({ ...book.value, trades, skipped }, message)
+}
+export const canWriteCurrent = ref(false)
+export function stopAuto() {
+  activeSave.value = false
+  toast(tr('Automatisk lagring er slått av.'))
+}
+export async function save(
+  password: string | undefined,
+  mode: 'choose' | 'current' | 'download',
+  auto: boolean,
+) {
+  if (busy.value || isDemo.value) return
+  busy.value = true
+  const snapshot = book.value
+  try {
+    const name = fileName.value.replace(/\.json$/i, '') || 'ACN-' + today
+    const target =
+      mode === 'current' ? handle : mode === 'choose' ? await pickSave(name + '.json') : undefined
+    if (mode !== 'download' && !target) throw Error(tr('Velg filen du vil lagre i.'))
+    if (target) requireJson(target.name)
+    const secret = password ?? pass
+    const raw = await serialize(snapshot, secret)
+    if (target) {
+      const same =
+        target === handle || !!(handle && target.isSameEntry && (await target.isSameEntry(handle)))
+      await write(target, raw, same ? lastRaw : undefined)
+      handle = target
+      lastRaw = raw
+      pass = secret
+      activeSave.value = auto
+      canWriteCurrent.value = /\.json$/i.test(target.name)
+      fileName.value = target.name
+      protectedFile.value = !!secret
+      toast(
+        auto
+          ? tr('Lagret. Nye endringer skrives til denne filen.')
+          : tr('Filen er lagret. Automatisk lagring er av.'),
+      )
+    } else {
+      const time = new Date()
+      const stamp =
+        osloDay(time) +
+        '_' +
+        new Intl.DateTimeFormat('en-GB', {
+          timeZone: 'Europe/Oslo',
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hourCycle: 'h23',
+        })
+          .format(time)
+          .replaceAll(':', '-')
+      const prefix =
+        fileName.value
+          .replace(/\.json$/i, '')
+          .replace(/_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(?: ?\(\d+\))?$/, '') || 'ACN'
+      const filename = prefix + '_' + stamp + '.json'
+      download(raw, filename)
+      if (!handle) {
+        pass = secret
+        fileName.value = filename
+        protectedFile.value = !!secret
+      }
+      toast(tr('Nedlasting startet. Ta vare på den nyeste JSON-filen.'))
+    }
+    if (secret && draftEnabled.value) clearDraft()
+    if (snapshot === book.value) dirty.value = false
+    close()
+  } catch (e) {
+    issue(e)
+  } finally {
+    busy.value = false
+    if (snapshot !== book.value && dirty.value && handle && activeSave.value) void autoSave()
+  }
+}
+watch(modal, () => (error.value = ''), { flush: 'sync' })
+window.addEventListener('beforeunload', (event) => {
+  if (!isDemo.value && (dirty.value || hasTemporary.value || busy.value)) {
+    event.preventDefault()
+    event.returnValue = true
+  }
+})
