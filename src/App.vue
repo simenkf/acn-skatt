@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import logo from './assets/kurslinje.svg?inline'
 import Disclaimer from './components/Disclaimer.vue'
 import Creator from './components/Creator.vue'
 import { tr } from './lib/i18n'
@@ -147,11 +148,7 @@ function showFileMenu() {
       ></button>
       <aside :class="{ open: menu }">
         <div class="brand">
-          <span class="logo"
-            ><svg viewBox="0 0 40 40" fill="none">
-              <path d="M5 30 17 8h7L12 30z" fill="white" />
-              <path d="m18 30 8-15 8 15z" fill="#c8baff" /></svg></span
-          >ACN <b>Skatt</b
+          <img class="logo" :src="logo" alt="" />ACN <b>Skatt</b
           ><button class="icon mobile" @click="menu = false" :aria-label="tr('Lukk meny')"><X /></button>
         </div>
         <nav>
