@@ -52,7 +52,9 @@ Importen foregår lokalt og leser også skjulte rader. Lagrede celleverdier bruk
 
 ## Kjør fra kildekoden
 
-Bruk Node.js 24 og npm. Kjør fra prosjektmappen som inneholder `package.json`.
+Bruk Node.js 26 LTS og npm. Med nvm kan du kjøre `nvm install` fra prosjektmappen for å bruke samme hovedversjon som GitHub Actions (`.nvmrc`). Kjør kommandoene fra mappen som inneholder `package.json`.
+
+`npm run typecheck` kjører TypeScript 7 for TypeScript-filene og `vue-tsc` for Vue-komponentene. Sistnevnte trenger fortsatt TypeScript 6-API-et, så begge versjonene er installert.
 
 ```sh
 npm ci
@@ -81,7 +83,7 @@ npm run preview
 | Tirsdag og fredag kl. 05.27 UTC | Forsøker å oppdatere fellesdata, validerer og bygger fra den nye revisjonen. |
 | Manuell kjøring på `main`       | Du velger om fellesdata skal oppdateres før bygging.                         |
 
-`build` bruker Node.js 24 og `npm ci`. Kommandoen `npm run check` kontrollerer formatering og fellesdata, kjører enhetstester og typesjekk og bygger begge utgaver. Deretter kjører Playwright nettlesertestene i Chromium. `deploy` publiserer innholdet i `dist/`. Du finner også HTML-filen i **Artifacts → ACN-Skatt-offline** i den aktuelle kjøringen. GitHub mottar ingen porteføljefiler fra appen.
+`build` bruker Node.js fra `.nvmrc` og `npm ci`. Kommandoen `npm run check` kontrollerer formatering og fellesdata, kjører enhetstester og typesjekk og bygger begge utgaver. Deretter kjører Playwright nettlesertestene i Chromium. `deploy` publiserer innholdet i `dist/`. Du finner også HTML-filen i **Artifacts → ACN-Skatt-offline** i den aktuelle kjøringen. GitHub mottar ingen porteføljefiler fra appen.
 
 Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den installerer ingen npm-pakker. Jobben lagrer endringer i `data/acn.json`, `data/usd.json`, `data/renter.json`, `data/utbytter.json` og `data/status.json`. Du trenger ingen egne API-nøkler for denne arbeidsflyten. Kjør `git pull --ff-only` før du starter lokale endringer, siden oppdateringene kan ha lagt til nye commits. Hvis reglene for `main` blokkerer direkte skriving, kan du kjøre `npm run data:update` lokalt og sende endringene i `data/` i en pull request. GitHub [kan deaktivere planlagte kjøringer](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) etter 60 dager uten aktivitet i et offentlig repo.
 

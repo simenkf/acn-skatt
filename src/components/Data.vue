@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import FieldGuide from './FieldGuide.vue'
+import Creator from './Creator.vue'
 import FileExample from './FileExample.vue'
 import { tr, translatedLabels } from '../lib/i18n'
 import { startTour } from '../lib/tour'
@@ -266,6 +267,23 @@ const gaps = computed(() => [
           >{{ tr(title) }}<small>{{ tr(org) }}</small></span
         ><ArrowUpRight
       /></a>
+    </div>
+  </div>
+  <div v-if="page === 'help'" class="card gap-top stack">
+    <h2>{{ tr('Kildekode, bidrag og spørsmål') }}</h2>
+    <p>
+      {{
+        tr(
+          'Har du spørsmål eller forslag? Kontakt meg på Teams eller e-post, eller send en pull request på GitHub.',
+        )
+      }}
+    </p>
+    <div class="sources">
+      <a href="https://github.com/simenkf/acn-skatt" rel="noopener noreferrer" target="_blank"
+        ><span>{{ tr('Se kildekoden på GitHub') }}<small>simenkf/acn-skatt</small></span
+        ><ArrowUpRight
+      /></a>
+      <Creator guide />
     </div>
   </div>
 </template>

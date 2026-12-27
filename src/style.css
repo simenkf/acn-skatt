@@ -986,8 +986,11 @@ td button.icon svg {
   gap: 0 30px;
   margin-top: 14px;
 }
-.sources a {
+.sources a,
+.sources button.link {
   justify-content: space-between;
+  text-align: left;
+  border-radius: 0;
   padding: 11px 0;
   border-bottom: 1px solid var(--line);
 }
