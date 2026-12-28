@@ -5,7 +5,8 @@ import Creator from './components/Creator.vue'
 import Donation from './components/Donation.vue'
 import { tr } from './lib/i18n'
 import { offerTour } from './lib/tour'
-import { computed, ref, watch } from 'vue'
+import { keys, shortcut } from './lib/shortcuts'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
   Calculator,
   Undo2,
@@ -68,6 +69,7 @@ import Simulator from './components/Simulator.vue'
 import Language from './components/Language.vue'
 import Version from './components/Version.vue'
 import Lot from './components/Lot.vue'
+import KeyTip from './components/KeyTip.vue'
 import { date } from './lib/model'
 import { expiring } from './lib/dividends'
 import { direct } from './lib/files'
@@ -95,7 +97,7 @@ const icons = {
 }
 const groups: { title: string; items: Page[] }[] = [
   { title: 'Portefølje', items: ['home', 'trades', 'report'] },
-  { title: 'Innsikt', items: ['shield', 'div', 'tax'] },
+  { title: 'Innsikt', items: ['div', 'shield', 'tax'] },
   { title: 'Verktøy', items: ['simulate', 'data', 'help'] },
 ]
 const dark = ref(false)
@@ -131,6 +133,8 @@ watch(
   () => (document.title = pages[page.value] + ' · ACN Skatt'),
   { immediate: true },
 )
+onMounted(() => window.addEventListener('keydown', shortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', shortcut))
 const reload = () => location.reload()
 watch(
   tourRequested,
@@ -217,20 +221,18 @@ function showFileMenu() {
                 <button
                   class="icon"
                   :aria-label="tr('Angre')"
-                  :title="tr('Angre')"
                   :disabled="!undoStack.length"
                   @click="stepHistory(true)"
                 >
-                  <Undo2 />
+                  <Undo2 /><KeyTip :label="tr('Angre')" :keys="keys.undo" />
                 </button>
                 <button
                   class="icon"
                   :aria-label="tr('Gjør om')"
-                  :title="tr('Gjør om')"
                   :disabled="!redoStack.length"
                   @click="stepHistory(false)"
                 >
-                  <Redo2 />
+                  <Redo2 /><KeyTip :label="tr('Gjør om')" :keys="keys.redo" />
                 </button>
               </div>
               <Language /><button
@@ -254,7 +256,7 @@ function showFileMenu() {
               >
                 <Check v-if="activeSave && !dirty" /><Save v-else />{{
                   busy ? tr('Lagrer …') : activeSave && !dirty ? tr('Lagret') : tr('Lagre fil')
-                }}
+                }}<KeyTip class="end" :label="tr('Lagre')" :keys="keys.save" />
               </button>
             </div>
           </div>

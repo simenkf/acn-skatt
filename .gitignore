@@ -17,6 +17,7 @@ playwright-report/
 !/package-lock.json
 !/tsconfig.json
 !/data/acn.json
+!/data/acn-history.json
 !/data/usd.json
 !/data/status.json
 !/src/locales/en.json

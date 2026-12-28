@@ -2,13 +2,13 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { pathToFileURL } from 'node:url'
 
-export const names = ['acn', 'renter', 'utbytter', 'usd']
+export const names = ['acn', 'acn-history', 'renter', 'utbytter', 'usd']
 export const read = () =>
   Object.fromEntries(names.map((n) => [n, JSON.parse(readFileSync('data/' + n + '.json', 'utf8'))]))
 const day = (d) => /^\d{4}-\d{2}-\d{2}$/.test(d) && new Date(d).toISOString().slice(0, 10) === d
 const positive = (n) => Number.isFinite(n) && n > 0
 const dateRange = (a, b) => day(a) && day(b) && a <= b && Date.parse(b) - Date.parse(a) < 7 * 86400000
-export function check({ acn, renter, utbytter, usd }) {
+export function check({ acn, renter, utbytter, usd, 'acn-history': history }) {
   assert(
     Object.keys(usd).length > 6000 && Object.keys(acn.espp).length >= 50 && utbytter.length >= 54,
     'Historiske data mangler',
@@ -37,6 +37,18 @@ export function check({ acn, renter, utbytter, usd }) {
   for (const [y, p] of Object.entries(acn.end))
     assert(positive(p.close) && dateRange(p.date, y + '-12-31'), 'Årsskifte ' + y)
   assert(day(acn.latest.date) && positive(acn.latest.close))
+  const days = Object.keys(history)
+  assert(days.length >= 6286 && days[0] === '2002-01-02', 'Kurshistorikk mangler')
+  days.forEach((d, i) => {
+    assert(day(d) && positive(history[d]), 'Kurshistorikk ' + d)
+    // The longest closure since 2002 left five days between two trading days.
+    const gap = i ? (Date.parse(d) - Date.parse(days[i - 1])) / 86400000 : 1
+    assert(gap > 0 && gap <= 7, 'Hull i kurshistorikken før ' + d)
+  })
+  assert(days.at(-1) === acn.latest.date, 'Kurshistorikken er ikke oppdatert')
+  for (const p of [...Object.values(acn.espp), ...Object.values(acn.end), acn.latest])
+    // The source may correct a close by a few cents after the history was saved.
+    assert(Math.abs(history[p.date] / p.close - 1) <= 0.01, 'Kurshistorikken avviker ' + p.date)
   prior = ''
   const paid = new Set()
   for (const d of utbytter) {
@@ -57,6 +69,8 @@ export function check({ acn, renter, utbytter, usd }) {
   console.log(
     Object.keys(usd).length,
     'valutakurser,',
+    days.length,
+    'aksjekurser,',
     Object.keys(acn.espp).length,
     'kjøpsrunder,',
     utbytter.length,

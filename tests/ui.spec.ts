@@ -318,6 +318,10 @@ test('direkte filtilgang med simulert fil, automatisk lagring og skrivekonflikt'
   await expect(button(page, 'Lagret')).toBeVisible()
   const out = await read()
   expect(out.trades).toHaveLength(3)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(async () => (await read()).trades.length).toBe(2)
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect.poll(async () => (await read()).trades.length).toBe(3)
   await button(page, 'Angre').click()
   await expect.poll(async () => (await read()).trades.length).toBe(2)
   await button(page, 'Gjør om').click()
@@ -336,10 +340,83 @@ test('direkte filtilgang med simulert fil, automatisk lagring og skrivekonflikt'
   await expect(page.getByRole('alert')).toContainText('Filen er endret')
 })
 
+test('hurtigtast lagrer i valgt fil, og angring i tekstfelt lar porteføljen være', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as {
+      result: string
+      showSaveFilePicker: unknown
+      showOpenFilePicker: unknown
+    }
+    w.result = ''
+    const file = {
+      name: 'test.json',
+      getFile: async () => new File([w.result], 'test.json'),
+      createWritable: async () => ({
+        write: async (s: string) => void (w.result = s),
+        close: async () => {},
+      }),
+    }
+    w.showOpenFilePicker = async () => [file]
+    w.showSaveFilePicker = async () => file
+  })
+  await launch(page, true)
+  await button(page, 'Start tom portefølje').click()
+  const saved = () =>
+    page.evaluate(() => JSON.parse((window as unknown as { result: string }).result).trades.length)
+  async function add() {
+    await button(page, 'Legg til kjøp').click()
+    await page.getByPlaceholder('Hele aksjer').fill('3')
+    await page.locator('dialog button.primary').click()
+  }
+  await add()
+  await button(page, 'Lagre fil').hover()
+  await expect(page.locator('.keytip.end')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+s')
+  await button(page, 'Velg fil og lagre').click()
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await add()
+  expect(await saved()).toBe(1)
+  await page.keyboard.press('ControlOrMeta+s')
+  await expect.poll(saved).toBe(2)
+  await expect(page.locator('dialog')).toHaveCount(0)
+  await page.locator('[href="#trades"]').click()
+  await page.getByRole('searchbox').fill('UBS')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(button(page, 'Gjør om')).toBeDisabled()
+})
+test('detaljert graf, husket graftype og resultat per kjøp følger valgene', async ({ page }) => {
+  await launch(page)
+  await button(page, 'Utforsk demo').click()
+  const readout = page.locator('.readout')
+  const total = await page.locator('.heroStats strong').nth(1).innerText()
+  await expect(readout).toContainText(total)
+  await button(page, '1 år').click()
+  await page.locator('.timeline .chart').focus()
+  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press('ArrowLeft')
+  await expect(readout).not.toContainText(total)
+  await button(page, 'Enkel').click()
+  await expect(page.locator('.timeline')).toHaveCount(0)
+  await page.locator('[href="#report"]').click()
+  const values = page.locator('.reportrow strong')
+  const [shares, wealth] = [await values.nth(0).innerText(), await values.nth(1).innerText()]
+  await page.locator('[href="#home"]').click()
+  await expect(button(page, 'Enkel')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.callout dd').nth(0)).toHaveText(shares)
+  await expect(page.locator('.callout dd').nth(1)).toHaveText(wealth)
+  await page.locator('[href="#simulate"]').click()
+  const lots = page.locator('.sale-lots')
+  await page.getByLabel('Antall som selges').fill('15')
+  await expect(lots.locator('tr.selling')).toHaveCount(2)
+  await page.getByLabel('Pris per aksje · USD').fill('1000')
+  await expect(lots).toContainText('132 aksjer gir skatt')
+  await button(page, 'Før og etter årsskiftet').click()
+  await expect(lots).toHaveCount(0)
+})
 test('viser en kontrollert sammenligning og gjenoppretter markedsverdi', async ({ page }) => {
   await launch(page)
   await page.locator('.demo').click()
-  const price = page.locator('.callout>strong')
+  const price = page.locator('.callout dd').last()
   const original = await price.textContent()
   await page.locator('[href="#data"]').click()
   await button(page, 'Prøv sluttkurs').click()
@@ -438,6 +515,7 @@ test('fem startvalg, tilbake fra tom portefølje, demo og grafvalg uavhengig av 
   await button(page, 'Tilbake til start').click()
   await button(page, 'Utforsk demo').click()
   await expect(page.locator('.heroStats')).toContainText('USD/NOK')
+  await button(page, 'Enkel').click()
   await button(page, 'USD').click()
   await expect(page.locator('.chart')).toHaveAttribute('aria-label', /USD/)
   await expect(page.locator('.returns')).toContainText('Etter skatt ved salg nå')
