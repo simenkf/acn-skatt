@@ -56,9 +56,12 @@ function value(line: Line, k: (typeof columns)[number]) {
           </tr>
         </thead>
         <tbody>
-          <tr v-for="{ y, line } in rows" :key="y + '-' + (line.sale?.id ?? '')">
+          <tr v-for="{ y, line } in rows" :key="y + '-' + (line.sale?.id ?? line.priorSale?.id ?? '')">
             <td>
-              {{ y }}<small v-if="line.sale">{{ tr('Solgt ') }}{{ date(line.sale.day) }}</small>
+              {{ y
+              }}<small v-if="line.sale || line.priorSale"
+                >{{ tr('Solgt ') }}{{ date((line.sale ?? line.priorSale)?.day) }}</small
+              >
             </td>
             <td>{{ line.n }}</td>
             <td v-for="k in columns" :key="k">{{ value(line, k) }}</td>

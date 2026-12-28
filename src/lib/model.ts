@@ -183,6 +183,7 @@ export type Price = { date: string; close: number; low?: number; high?: number; 
 type Prices = Record<string, Price>
 type Numbers = Record<string, number>
 export type Data = {
+  dividendDate?: 'ex' | 'pay'
   espp: Prices
   end: Prices
   history: Numbers
@@ -198,7 +199,6 @@ export type Patch = {
   key: string
   value: number
   div?: Distribution
-  compare?: boolean
 }
 export const labels = translatedLabels({
   espp: 'Markedsverdi ved ESPP',

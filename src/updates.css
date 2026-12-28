@@ -1,3 +1,35 @@
+.method {
+  border-top: 1px solid var(--border);
+  padding-top: 8px;
+}
+.method button[role='switch'] {
+  width: 100%;
+  min-height: 44px;
+  padding: 0;
+  justify-content: space-between;
+  text-align: left;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+.method button::after {
+  content: '';
+  flex: 0 0 42px;
+  height: 24px;
+  border-radius: 24px;
+  background: radial-gradient(circle at 12px center, white 8px, transparent 9px) var(--muted);
+}
+.method button[aria-checked='true']::after {
+  background: radial-gradient(circle at 30px center, white 8px, transparent 9px) var(--primary);
+}
+.method .impact {
+  display: block;
+  margin-top: 6px;
+  color: var(--purple);
+}
+.methods > .link {
+  justify-self: start;
+}
 .entry-footer .version,
 button.version {
   font:

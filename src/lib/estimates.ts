@@ -1,6 +1,6 @@
 import Decimal from 'decimal.js'
 import { D, year, validUntil, type Book, type Distribution } from './model'
-import { total, type Report, type Payout, type Line } from './engine'
+import { entitled, total, type Report, type Payout, type Line } from './engine'
 
 export type Certificate = Book['certificates'][number]
 export const certEnd = (c: Certificate) => c.until ?? validUntil(c.from)
@@ -85,11 +85,11 @@ function dividendTax(report: Report, line: Line, net: Decimal) {
   let gross = D(0),
     weighted = D(0)
   for (const d of report.payouts) {
-    if (line.buy.day >= d.ex || (line.sale && line.sale.day < d.ex)) continue
+    if (!entitled(line, d)) continue
     if (!d.gross) return null
     const amount = d.gross.div(d.n)
     gross = gross.plus(amount)
-    weighted = weighted.plus(amount.times(shareRate(d.pay)))
+    weighted = weighted.plus(amount.times(shareRate(d[report.dividendDate])))
   }
   return gross.isZero() ? null : net.mul(weighted).div(gross)
 }
@@ -116,7 +116,7 @@ export function afterTax(
   for (const r of years) {
     for (const line of r.lines) {
       let net = line.net
-      if (r === last && !line.sale) {
+      if (r === last && !line.sale && !line.priorSale) {
         // The hypothetical sale leaves no shares at year end. Allocate the opening
         // balance per lot, first to dividends, then only to positive gains on that lot.
         if (!line.opening || !line.basis || !line.gross) return null

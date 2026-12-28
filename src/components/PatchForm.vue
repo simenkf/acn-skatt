@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../lib/i18n'
 import { ref, watch } from 'vue'
-import { amount, end, labels, nowYear, today, year, type Patch } from '../lib/model'
+import { amount, end, labels, nowYear, today, type Patch } from '../lib/model'
 import { changes, patchTarget, close, error, data, toast } from '../state'
 import Dialog from './Dialog.vue'
 const kind = ref(patchTarget.value?.kind ?? 'rates')
@@ -44,14 +44,8 @@ function save() {
   }
   const c: Patch = { kind: kind.value, key, value: n }
   if (kind.value === 'div') {
-    if (
-      !declared.value ||
-      !pay.value ||
-      declared.value > key ||
-      pay.value < key ||
-      year(pay.value) !== year(key)
-    ) {
-      error.value = tr('Kontroller datoene. Ex-dato og utbetalingsdato må være i samme kalenderår.')
+    if (!declared.value || !pay.value || declared.value > key || pay.value < key) {
+      error.value = tr('Vedtaksdato må være senest på ex-dato, og utbetalingsdato tidligst på ex-dato.')
       return
     }
     if (

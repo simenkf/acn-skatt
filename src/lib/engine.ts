@@ -45,6 +45,7 @@ export type Payout = Distribution & {
 export type Line = {
   buy: Trade
   sale?: Trade
+  priorSale?: Trade
   n: number
   basis: Money
   opening: Money
@@ -59,6 +60,10 @@ export type Line = {
   loss: Money
   expired: Money
   closing: Money
+}
+export function entitled(line: Line, p: Distribution) {
+  const sale = line.sale ?? line.priorSale
+  return line.buy.day < p.ex && (!sale || sale.day >= p.ex)
 }
 function settle(lot: Lot, n: number, rate: number | undefined, sale?: Trade, unitProceeds?: Money): Line {
   // Each share carries its own balance. Selling part leaves the rest untouched.
@@ -104,7 +109,11 @@ export type Report = {
   n: number
   rate?: number
   lines: Line[]
+  entitlements: Payout[]
   payouts: Payout[]
+  dividendDate: 'ex' | 'pay'
+  received: Payout[]
+  receivedGross: Money
   gaps: Gap[]
   banks: Map<string, number>
   value: Money
@@ -136,6 +145,8 @@ export function calculate(book: Book, data: Data, asOf = today) {
   const banks = new Map<string, number>()
   const change = (b: string, n: number) => banks.set(b, (banks.get(b) ?? 0) + n)
   let lots: Lot[] = []
+  const dividendDate = data.dividendDate ?? 'ex'
+  const distributions: (Payout & { per: Money })[] = []
   let at = 0
   let uncertain = false
   for (let y = year(trades[0].day); y <= year(asOf); y++) {
@@ -145,13 +156,36 @@ export function calculate(book: Book, data: Data, asOf = today) {
     const issues = new Map<string, Gap>()
     const gap = (g: Gap) => issues.set(g.kind + g.key, g)
     const divs = data.div
-      .filter((d) => year(d.pay) === y && d.pay <= asOf)
+      .filter((d) => year(d.ex) === y && d.ex <= asOf)
       .sort((a, b) => a.ex.localeCompare(b.ex))
     let di = 0
-    // Ex dates precede trades on the same day. Only paid distributions enter the annual statement.
+    // A deferred dividend belongs to the original shares, even after a partial or full sale.
+    const deferred = distributions.filter((p) => year(p[dividendDate]) === y)
+    function allocate(lot: Lot, p: Payout & { per: Money }) {
+      lot.gross = add(lot.gross, p.per)
+      if (!p.fx) lot.gaps.push({ kind: 'fx', key: p.pay })
+    }
     for (let i = 0; i < lots.length; i++) {
       lots[i].gross = D(0)
       lots[i].gaps.forEach(gap)
+    }
+    if (deferred.length) {
+      payouts.push(...deferred)
+      for (const p of deferred) {
+        if (!p.fx) gap({ kind: 'fx', key: p.pay })
+        for (const lot of lots) if (lot.t.day < p.ex) allocate(lot, p)
+      }
+      for (const prior of years) {
+        for (const line of prior.lines) {
+          if (!line.sale) continue
+          const due = deferred.filter((p) => entitled(line, p))
+          if (!due.length) continue
+          // Shielding expired at sale. Report the dividend without reopening the position.
+          const lot: Lot = { t: line.buy, n: line.n, cost: D(0), carry: D(0), gross: D(0), gaps: [] }
+          for (const p of due) allocate(lot, p)
+          lines.push({ ...settle(lot, lot.n, 0), priorSale: line.sale })
+        }
+      }
     }
     const nextTrade = () => at < trades.length && year(trades[at].day) === y
     while (nextTrade() || di < divs.length) {
@@ -159,23 +193,23 @@ export function calculate(book: Book, data: Data, asOf = today) {
         const d = divs[di++]
         const fx = exchange(data, d.pay)
         const per = fx ? D(d.usd).mul(fx.rate) : null
-        let n = 0
-        for (let i = 0; i < lots.length; i++) {
-          const l = lots[i]
-          n += l.n
-          l.gross = add(l.gross, per)
-          if (!fx) l.gaps.push({ kind: 'fx', key: d.pay })
-        }
+        const n = lots.reduce((sum, lot) => sum + lot.n, 0)
         if (n) {
-          if (!fx) gap({ kind: 'fx', key: d.pay })
-          payouts.push({
+          const p = {
             ...d,
+            per,
             n,
             dollars: D(d.usd).mul(n),
             gross: times(per, n),
             fx,
             banks: new Map(banks),
-          })
+          }
+          distributions.push(p)
+          if (year(d[dividendDate]) === y) {
+            payouts.push(p)
+            if (!fx) gap({ kind: 'fx', key: d.pay })
+            for (const lot of lots) allocate(lot, p)
+          }
         }
         continue
       }
@@ -245,12 +279,17 @@ export function calculate(book: Book, data: Data, asOf = today) {
     const expected = y >= 2020 ? 4 : y >= 2010 ? 2 : y >= 2005 ? 1 : 0
     if (completed && divs.length < expected && lines.length) uncertain = true
     const legacy = lines.some((l) => l.buy.day < '2009-09-01')
+    const received = distributions.filter((p) => year(p.pay) === y && p.pay <= asOf)
     years.push({
       y,
       n,
       lines,
+      entitlements: distributions.filter((p) => year(p.ex) === y),
       rate,
       payouts,
+      dividendDate,
+      received,
+      receivedGross: total(received.map((p) => p.gross)),
       gaps: [...issues.values()],
       banks: new Map(banks),
       value,
@@ -269,7 +308,7 @@ export function calculate(book: Book, data: Data, asOf = today) {
       gain: sum('gain'),
       loss: sum('loss'),
       expired: sum('expired'),
-      cost: total(lines.filter((l) => !l.sale).map((l) => l.basis)),
+      cost: total(lines.filter((l) => !l.sale && !l.priorSale).map((l) => l.basis)),
     })
     if (!n) uncertain = false
   }
@@ -320,7 +359,7 @@ export function returnEstimate(
     if (t.kind === 'sale') received = received.plus(amount)
     else paid = paid.plus(amount)
   }
-  const dividends = total(years.map((y) => y.gross))
+  const dividends = total(years.map((y) => y.receivedGross))
   if (marketValue === null || !dividends || years.some((y) => y.possibleGap || y.legacy)) return null
   const discount = esppSummary(book, data)
   const profit = received.plus(dividends).plus(marketValue).minus(paid)

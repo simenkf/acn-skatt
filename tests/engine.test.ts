@@ -1,6 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { base, blank, exchange, market, patched, validate, type Trade, type Data } from '../src/lib/model'
+import {
+  base,
+  blank,
+  D,
+  exchange,
+  market,
+  patched,
+  validate,
+  type Trade,
+  type Data,
+} from '../src/lib/model'
 import { calculate } from '../src/lib/engine'
+import { afterTax, deduction } from '../src/lib/estimates'
 let seq = 0
 function trade(props: Partial<Trade> = {}): Trade {
   return {
@@ -25,6 +36,66 @@ const data: Data = {
 }
 const run = (trades: Trade[], ref = data) => calculate(validate({ ...blank(), trades }), ref, '2024-12-31')
 describe('Aksjonærmodellen', () => {
+  it('skiller retten på ex-dato fra skatteår og betaling etter delsalg og flytting', () => {
+    const div = [{ declared: '2022-12-01', ex: '2022-12-15', pay: '2023-01-10', usd: 1 }]
+    const input = { ...data, div, fx: { '2022-12-15': 8, '2023-01-10': 10 } }
+    const book = validate({
+      ...blank(),
+      trades: [
+        trade({ qty: 3 }),
+        trade({ day: '2022-12-15', kind: 'sale', qty: 2 }),
+        trade({ day: '2022-12-20', kind: 'move', to: 'DNB' }),
+        trade({ day: '2022-12-21', qty: 5 }),
+      ],
+      certificates: [{ bank: 'UBS', from: '2023-01-01' }],
+    })
+    const [a, b] = calculate(book, input, '2023-12-31')
+    const [c, d] = calculate(book, { ...input, dividendDate: 'pay' }, '2023-12-31')
+    expect([a, b, c, d].map((r) => +r.gross!)).toEqual([30, 0, 0, 30])
+    expect([a, b, c, d].map((r) => +r.receivedGross!)).toEqual([0, 30, 0, 30])
+    expect(a.net?.toNumber()).toBe(28)
+    expect(d.net?.toNumber()).toBe(25.96)
+    expect(d.n).toBe(6)
+    expect(d.cost?.toNumber()).toBe(600)
+    expect(d.received[0].banks.get('UBS')).toBe(3)
+    expect(deduction(d.received[0], book, new Set()).usd?.toNumber()).toBe(0)
+    expect(d.lines.filter((l) => l.sale)).toHaveLength(0)
+  })
+  it('beholder utbytte etter fullt salg og venter på kurs uten å føre fremtidig kontantutbytte', () => {
+    const book = { ...blank(), trades: [trade(), trade({ day: '2022-12-16', kind: 'sale' })] }
+    const div = [{ declared: '2022-12-01', ex: '2022-12-15', pay: '2023-01-10', usd: 1 }]
+    const [pending] = calculate(book, { ...data, div }, '2022-12-31')
+    expect(pending.gross).toBeNull()
+    expect(pending.gaps).toContainEqual({ kind: 'fx', key: '2023-01-10' })
+    expect(pending.received).toHaveLength(0)
+    const [, paid] = calculate(
+      book,
+      { ...data, div, dividendDate: 'pay', fx: { '2023-01-10': 10 } },
+      '2023-03-01',
+    )
+    expect(paid.n).toBe(0)
+    expect(paid.net?.toNumber()).toBe(10)
+    expect(paid.earned?.toNumber()).toBe(0)
+    expect(afterTax([paid], D(10), D(110), D(0))?.gainCount).toBe(0)
+  })
+  it('velger norsk sats på hver side av 6. oktober 2022 uten å bytte valutakurs', () => {
+    const div = [{ declared: '2022-09-01', ex: '2022-10-05', pay: '2022-10-06', usd: 10 }]
+    const tax = (dividendDate: 'ex' | 'pay') => {
+      const years = calculate(
+        { ...blank(), trades: [trade()] },
+        {
+          ...data,
+          div,
+          dividendDate,
+          fx: { '2022-10-05': 8, '2022-10-06': 10 },
+        },
+        '2022-12-31',
+      )
+      return afterTax(years, D(100), D(100), D(0))?.dividends.toNumber()
+    }
+    expect(tax('ex')).toBe(35.2)
+    expect(tax('pay')).toBe(37.84)
+  })
   it('fører ubrukt skjerming videre én gang og gir rente på restbeløpet', () => {
     const [, b, c] = run([trade({ price: 10000 })], {
       ...data,

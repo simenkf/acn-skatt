@@ -12,15 +12,7 @@ import {
   type Trade,
   type Patch,
 } from './model'
-import {
-  appliedShield,
-  esppSaving,
-  esppSummary,
-  total,
-  type Report,
-  type Line,
-  type Payout,
-} from './engine'
+import { appliedShield, entitled, esppSaving, esppSummary, total, type Report, type Payout } from './engine'
 import { taxTotals, type Deduction } from './estimates'
 import { tr, translatedLabels } from './i18n'
 
@@ -95,7 +87,6 @@ const own = () => tr('Egen registrering')
 const calc = () => tr('Beregnet')
 const temp = () => tr('Kun i økten')
 const purchase = (t: Trade) => date(t.day) + ' · ' + types[t.kind] + ' · ' + t.bank
-const entitled = (line: Line, p: Payout) => line.buy.day < p.ex && (!line.sale || line.sale.day >= p.ex)
 const fxText = (fx: Payout['fx']) =>
   fx ? 'USD/NOK ' + fmt(fx.rate, 6, 4) + ' · ' + date(fx.date) : 'USD/NOK –'
 
@@ -156,7 +147,7 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
         : m === 'saved'
           ? tax.savedNok
           : m === 'gross'
-            ? total(years.map((y) => y.gross))
+            ? total(payments.map((d) => d.p.gross))
             : total(payments.map((d) => d.p.dollars))
     return {
       amount,
@@ -170,7 +161,9 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
             const parts = dividend(p, p.n)
             if (m === 'gross' || m === 'usd') {
               const lots =
-                years.find((y) => y.payouts.includes(p))?.lines.filter((l) => entitled(l, p)) ?? []
+                years
+                  .find((y) => y.payouts.some((item) => item.ex === p.ex))
+                  ?.lines.filter((l) => entitled(l, p)) ?? []
               const counts = new Map<Trade, number>()
               for (const l of lots) counts.set(l.buy, (counts.get(l.buy) ?? 0) + l.n)
               for (const [t, n] of counts) parts.push(part(purchase(t), shares(n), own()))
@@ -248,7 +241,11 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
   const amount =
     m === 'available' ? total([r.opening, r.earned]) : m === 'applied' ? appliedShield(r) : r[m]
   const lines = r.lines.filter((l) =>
-    m === 'cost' ? !l.sale : ['offset', 'expired', 'gain', 'loss'].includes(m) ? !!l.sale : true,
+    m === 'cost'
+      ? !l.sale && !l.priorSale
+      : ['offset', 'expired', 'gain', 'loss'].includes(m)
+        ? !!l.sale
+        : true,
   )
   return {
     amount,
@@ -260,6 +257,11 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
         m === 'cost' ? l.basis : m === 'available' ? available : m === 'applied' ? appliedShield(l) : l[m]
       const details = () => {
         const parts = [part(tr('Opprinnelig kjøp'), shares(t.qty) + ' · ' + t.bank, own())]
+        if (l.priorSale) {
+          parts.push(part(tr('Solgt'), date(l.priorSale.day)))
+          for (const p of r.payouts) if (entitled(l, p)) parts.push(...dividend(p, l.n))
+          return parts
+        }
         if (t.basis) parts.push(part(tr('Inngangsverdi per aksje'), kr(t.basis, 2), own()))
         else {
           parts.push(price(t), rate(t))

@@ -47,6 +47,8 @@ import {
   temporaryV2A,
   busy,
   changes,
+  closeMode,
+  paymentMode,
   dirty,
   edit,
   error,
@@ -282,14 +284,22 @@ function showFileMenu() {
               {{ tr('i denne økten.') }}</span
             ><button class="link" @click="go('tax')">{{ tr('Vis trekk') }}</button>
           </div>
-          <div v-if="changes.length && page !== 'data'" class="notice between wrap">
+          <div
+            v-if="(changes.length || closeMode || paymentMode) && page !== 'data'"
+            class="notice between wrap"
+          >
             <span
-              >{{ changes.some((c) => c.compare) ? tr('Sammenligning med sluttkurs er aktiv. ') : '' }}
-              {{
-                changes.length === 1
-                  ? tr('Én midlertidig verdi er i bruk.')
-                  : changes.length + tr(' midlertidige verdier er i bruk.')
-              }}
+              ><template v-if="closeMode">{{ tr('Sammenligning med sluttkurs er aktiv. ') }}</template>
+              <template v-if="paymentMode"
+                >{{ tr('Utbetalingsdato styrer skatteår og norsk sats for utbytte.') }}
+              </template>
+              <template v-if="changes.length"
+                >{{
+                  changes.length === 1
+                    ? tr('Én midlertidig verdi er i bruk.')
+                    : changes.length + tr(' midlertidige verdier er i bruk.')
+                }}
+              </template>
               {{ tr('Endringer forsvinner ved ny innlasting.') }}</span
             ><button class="link" @click="go('data')">{{ tr('Vis verdier') }}</button>
           </div>

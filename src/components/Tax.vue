@@ -30,7 +30,7 @@ function toggle(d: string) {
       <span class="eyebrow">{{ tr('Irsk kildeskatt ·') }} {{ period }}</span>
       <YearPicker
         v-model="selected"
-        :years="reports.filter((r) => r.lines.length).map((r) => r.y)"
+        :years="reports.filter((r) => r.lines.length || r.received.length).map((r) => r.y)"
         allow-all
         :label="tr('År for kildeskatt')"
       />

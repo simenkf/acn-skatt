@@ -56,7 +56,6 @@ export function check({ acn, renter, utbytter, usd, 'acn-history': history }) {
       [d.declared, d.ex, d.pay].every(day) &&
         d.declared <= d.ex &&
         d.ex <= d.pay &&
-        d.ex.slice(0, 4) === d.pay.slice(0, 4) &&
         d.ex > prior &&
         !paid.has(d.pay) &&
         positive(d.usd) &&

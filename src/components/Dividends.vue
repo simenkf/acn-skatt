@@ -21,12 +21,12 @@ const company = computed(() =>
       }))
     : dividendsByYear(paid.value),
 )
-const held = computed(() => reports.value.filter((a) => a.lines.length))
+const held = computed(() => reports.value.filter((a) => a.lines.length || a.received.length))
 const amounts = computed(() =>
-  held.value.flatMap((a) => (a.gross ? [{ label: String(a.y), v: +a.gross }] : [])),
+  held.value.flatMap((a) => (a.receivedGross ? [{ label: String(a.y), v: +a.receivedGross }] : [])),
 )
-const gross = computed(() => total(held.value.map((a) => a.gross)))
-const events = computed(() => held.value.flatMap((a) => a.payouts))
+const gross = computed(() => total(held.value.map((a) => a.receivedGross)))
+const events = computed(() => held.value.flatMap((a) => a.received))
 const usd = computed(() => total(events.value.map((d) => d.dollars)))
 </script>
 <template>
@@ -73,7 +73,7 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
     </div>
     <div class="card">
       <h2>{{ tr('Ditt utbytte per år') }}</h2>
-      <small>{{ tr('Brutto utbytte i NOK for årene du eide aksjer') }}</small>
+      <small>{{ tr('Brutto utbytte i NOK etter utbetalingsår') }}</small>
       <div class="legend"><span class="dot" /> {{ tr('Dine utbetalinger') }}</div>
       <Plot v-if="amounts.some((a) => a.v > 0)" :points="amounts" bars teal :suffix="tr('kr')" />
       <p v-else class="calcbox">
@@ -83,9 +83,7 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
             : tr('Du har ennå ingen utbetalinger å vise.')
         }}
       </p>
-      <small>{{
-        tr('Inneværende år viser det som er utbetalt hittil. År uten beholdning er utelatt.')
-      }}</small>
+      <small>{{ tr('Inneværende år viser det som er utbetalt hittil.') }}</small>
     </div>
   </div>
   <p v-if="!gross || held.some((y) => y.possibleGap)" class="notice">

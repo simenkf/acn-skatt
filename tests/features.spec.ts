@@ -114,7 +114,11 @@ test('viser formue og skattepliktig utbytte i USD uten manuell kurs', async ({ p
   const row = (name: string) => p.locator('.reportrow').filter({ hasText: name })
   await expect(row('Skattepliktig utbytte').locator('strong')).toHaveText(nok)
   await expect(p.locator('.account-fields')).toContainText('IE00B4BNMY34')
-  await expect(p.locator('.report-sums h2')).toHaveText([/Grunnlag/, /Utbetalinger/, /Skjermingsfradrag/])
+  await expect(p.locator('.report-sums h2')).toHaveText([
+    /Grunnlag/,
+    /Utbytte for inntektsåret/,
+    /Skjermingsfradrag/,
+  ])
   await button(p, 'USD').click()
   await expect(p.locator('.report-main input')).toHaveCount(0)
   await expect(row('Formue').locator('strong')).toHaveText('268 USD')

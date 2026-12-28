@@ -68,8 +68,8 @@ export function yearChange(book: Book, data: Data, years: Report[], endValue: De
   }
   const start = prev ? prev.value : D(0)
   const profit =
-    known && start && endValue && last.gross
-      ? endValue.minus(start).minus(cost).plus(received).plus(last.gross)
+    known && start && endValue && last.receivedGross
+      ? endValue.minus(start).minus(cost).plus(received).plus(last.receivedGross)
       : null
   return {
     initial: prev?.n ?? 0,
@@ -80,7 +80,7 @@ export function yearChange(book: Book, data: Data, years: Report[], endValue: De
     cost: known ? cost : null,
     received: known ? received : null,
     profit,
-    gross: last.gross,
+    gross: last.receivedGross,
     y,
   }
 }

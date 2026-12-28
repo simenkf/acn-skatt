@@ -32,7 +32,7 @@ export function saleScenario(
   // Do not forecast new shielding on the remaining shares for a year beyond the comparison.
   const remaining = total(
     r.lines
-      .filter((l) => !l.sale)
+      .filter((l) => !l.sale && !l.priorSale)
       .map((l) => (l.opening && l.gross ? Decimal.max(0, l.opening.minus(l.gross)) : null)),
   )
   return {

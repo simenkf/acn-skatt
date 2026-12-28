@@ -4,6 +4,9 @@ import {
   blank,
   banks,
   nowYear,
+  base,
+  market,
+  year,
   patched,
   validate,
   today,
@@ -20,7 +23,7 @@ import { bankHistory, bankNames } from './lib/inventory'
 import { diagnose } from './lib/diagnostics'
 import { examples, type ExampleMode } from './lib/examples'
 import { calculate } from './lib/engine'
-import { deduction } from './lib/estimates'
+import { deduction, shareRate } from './lib/estimates'
 import {
   deserialize,
   InvalidContents,
@@ -53,7 +56,11 @@ const portfolio = shallowRef<Book>(blank())
 const tourExample = shallowRef<Book>(examples.full.portfolio)
 const patches = shallowRef<Patch[]>([])
 const overrides = ref(new Set<string>())
-export const hasTemporary = computed(() => patches.value.length > 0 || overrides.value.size > 0)
+const useClose = ref(false)
+const usePayment = ref(false)
+export const hasTemporary = computed(
+  () => patches.value.length > 0 || overrides.value.size > 0 || useClose.value || usePayment.value,
+)
 
 // Only the view uses sample data. File operations and history always use the real portfolio.
 export const book = computed(() => (touring.value ? tourExample.value : portfolio.value))
@@ -66,6 +73,12 @@ function tourSetting<T>(source: Ref<T>, example: () => T) {
   })
 }
 export const changes = tourSetting(patches, () => [])
+export const closeMode = tourSetting(useClose, () => false)
+export const paymentMode = tourSetting(usePayment, () => false)
+export function resetMethods() {
+  closeMode.value = false
+  paymentMode.value = false
+}
 export const temporaryV2A = tourSetting(overrides, () => new Set<string>())
 export const includePriorSales = tourSetting(ref(false), () => false)
 export const page = ref<Page>('home'),
@@ -120,10 +133,37 @@ export const missingRounds = computed(() => {
       !book.value.skipped?.includes(d),
   )
 })
-export const data = computed(() => patched(changes.value))
+const closePurchases = computed(() => {
+  const manual = new Set(changes.value.filter((c) => c.kind === 'espp').map((c) => c.key))
+  return ordered.value.filter((t) => {
+    const quote = base.espp[t.day]
+    return (
+      t.kind === 'espp' && !t.basis && !manual.has(t.day) && quote?.close && market(quote) !== quote.close
+    )
+  })
+})
+export const closeCount = computed(() => closePurchases.value.length)
+export const effectiveChanges = computed<Patch[]>(() => {
+  if (!closeMode.value) return changes.value
+  const days = new Set(closePurchases.value.map((t) => t.day))
+  return [
+    ...changes.value,
+    ...Array.from(days, (key): Patch => ({ kind: 'espp', key, value: base.espp[key].close })),
+  ]
+})
+export const data = computed(() => {
+  const values = patched(effectiveChanges.value)
+  return paymentMode.value ? { ...values, dividendDate: 'pay' as const } : values
+})
 export const reports = computed(() => calculate(book.value, data.value))
+export const dividendCount = computed(
+  () =>
+    reports.value
+      .flatMap((r) => r.entitlements)
+      .filter((p) => year(p.ex) !== year(p.pay) || shareRate(p.ex) !== shareRate(p.pay)).length,
+)
 export const deductions = computed(() =>
-  reports.value.flatMap((r) => r.payouts.map((p) => deduction(p, book.value, temporaryV2A.value))),
+  reports.value.flatMap((r) => r.received.map((p) => deduction(p, book.value, temporaryV2A.value))),
 )
 export const selected = tourSetting(ref(nowYear - 1), () => demoYear)
 export const current = computed(() => reports.value.at(-1))
@@ -267,6 +307,7 @@ function load(b: Book, filename = '', ref?: FileRef, raw = '', password = '') {
   dirty.value = false
   draftEnabled.value = false
   changes.value = []
+  resetMethods()
   portfolio.value = b
   selected.value = Math.max(nowYear - 1, reports.value[0]?.y ?? 0)
   staged = undefined

@@ -9,6 +9,8 @@ import {
   viewLot,
   deductions,
   changes,
+  closeMode,
+  paymentMode,
   data,
   page,
   patch,
@@ -35,12 +37,15 @@ const r = computed(() =>
     : report.value,
 )
 const deductionsByDay = computed(() => new Map(deductions.value.map((d) => [d.p.pay, d])))
+const displayedPayouts = computed(() => (page.value === 'div' ? r.value!.received : r.value!.payouts))
 const sold = computed(() => r.value!.lines.filter((l) => l.sale))
 const banks = computed(() => {
   const names = new Set([...r.value!.banks].filter(([, n]) => n > 0).map(([name]) => name))
   for (const l of sold.value) if (l.sale) names.add(l.sale.bank)
   for (const payout of r.value!.payouts) {
-    for (const row of deductionsByDay.value.get(payout.pay)!.rows) names.add(row.bank)
+    const deduction = deductionsByDay.value.get(payout.pay)
+    if (deduction) for (const row of deduction.rows) names.add(row.bank)
+    else for (const [name, n] of payout.banks) if (n > 0) names.add(name)
   }
   return [...names]
 })
@@ -71,7 +76,11 @@ const reportChanges = computed(() => {
   const y = r.value?.y
   if (!y) return []
   return changes.value.filter(
-    (c) => +c.key.slice(0, 4) <= y || (c.kind === 'fx' && c.key === y + 1 + '-01-01'),
+    (c) =>
+      +c.key.slice(0, 4) <= y ||
+      (c.kind === 'fx' &&
+        (c.key === y + 1 + '-01-01' ||
+          reports.value.some((a) => a.y <= y && a.payouts.some((p) => p.fx?.date === c.key)))),
   )
 })
 const temporaryReport = computed(
@@ -152,6 +161,10 @@ async function copy(n: string, label: string) {
           {{ tr('· Beregnet') }} {{ date(today) }} ·
           {{ r.complete ? tr('Kontrollgrunnlag') : tr('Ufullstendig grunnlag') }}
           <b v-if="temporaryReport"> {{ tr('· Midlertidige verdier eller V2A-valg er i bruk.') }}</b>
+          <b v-if="closeMode"> · {{ tr('Sluttkurs · ESPP') }}</b>
+          <b v-if="paymentMode">
+            · {{ tr('Utbetalingsdato styrer skatteår og norsk sats for utbytte.') }}</b
+          >
           <b v-if="inventory.issues.some((i) => i.t.day.slice(0, 4) <= String(r!.y))">
             {{ tr('· Kontroller bankbeholdningen.') }}</b
           >
@@ -316,7 +329,10 @@ async function copy(n: string, label: string) {
         </div>
         <div class="card payouts" v-if="page !== 'shield'">
           <div class="between wrap">
-            <h2>{{ tr('Utbetalinger i') }} {{ r.y }} <Help name="payout" /></h2>
+            <h2>
+              {{ page === 'div' ? tr('Utbetalinger i') : tr('Utbytte for inntektsåret') }} {{ r.y }}
+              <Help name="payout" />
+            </h2>
             <YearPicker
               v-if="page === 'div'"
               v-model="dividendYear"
@@ -324,12 +340,12 @@ async function copy(n: string, label: string) {
               :label="tr('Utbetalingsår')"
             />
           </div>
-          <div class="scroll gap-top" v-if="r.payouts.length">
+          <div class="scroll gap-top" v-if="displayedPayouts.length">
             <table>
               <thead>
                 <tr>
                   <th>{{ tr('Ex-dato') }}</th>
-                  <th>{{ tr('Utbetalt') }}</th>
+                  <th>{{ tr('Utbetalingsdato') }}</th>
                   <th>{{ tr('Aksjer') }}</th>
                   <th>{{ tr('Per aksje') }}</th>
                   <th>{{ tr('Brutto USD') }}</th>
@@ -339,7 +355,7 @@ async function copy(n: string, label: string) {
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="d in r.payouts" :key="d.ex">
+                <tr v-for="d in displayedPayouts" :key="d.ex">
                   <td>{{ date(d.ex) }}</td>
                   <td>{{ date(d.pay) }}</td>
                   <td>{{ d.n }}</td>
@@ -347,7 +363,7 @@ async function copy(n: string, label: string) {
                   <td>{{ fmt(d.dollars) }}</td>
                   <td>
                     {{ fmt(d.fx?.rate, 4)
-                    }}<small v-if="d.fx?.date !== d.pay">{{ date(d.fx?.date) }}</small>
+                    }}<small v-if="d.fx && d.fx.date !== d.pay">{{ date(d.fx.date) }}</small>
                   </td>
                   <td>{{ fmt(d.gross) }}</td>
                   <td>
@@ -358,7 +374,9 @@ async function copy(n: string, label: string) {
               </tbody>
             </table>
             <div class="line">
-              <span>{{ tr('Brutto utbytte') }}</span><strong>{{ kr(r.gross, 2) }}</strong>
+              <span>{{ tr('Brutto utbytte') }}</span><strong>{{
+                kr(page === 'div' ? r.receivedGross : r.gross, 2)
+              }}</strong>
             </div>
             <small>{{
               tr('¹ Anslått kildeskatt ut fra utbetalende bank og V2A. Kontroller mot banken.')
@@ -466,7 +484,9 @@ async function copy(n: string, label: string) {
                     <button class="link screen-date" @click="viewLot(l.buy.id)">
                       {{ date(l.buy.day) }}</button><span class="printonly">{{ date(l.buy.day) }}</span
                     ><small>{{
-                      l.sale ? tr('Solgt ') + date(l.sale.day) : tr('Bank ved kjøp') + ' · ' + l.buy.bank
+                      l.sale || l.priorSale
+                        ? tr('Solgt ') + date((l.sale ?? l.priorSale)?.day)
+                        : tr('Bank ved kjøp') + ' · ' + l.buy.bank
                     }}</small>
                   </td>
                   <td>{{ l.n }}</td>
@@ -524,7 +544,7 @@ async function copy(n: string, label: string) {
       <div class="card" v-if="reportChanges.length">
         <h3>{{ tr('Midlertidige verdier i økten') }}</h3>
         <div v-for="c in reportChanges" :key="c.kind + c.key">
-          {{ c.compare ? tr('Sluttkurs · ESPP') : labels[c.kind] }} · {{ date(c.key) }} ·
+          {{ labels[c.kind] }} · {{ date(c.key) }} ·
           {{ fmt(c.value, 6, 0) }}
           <span v-if="c.div"
             >· {{ date(c.div.declared) }} / {{ date(c.div.ex) }} / {{ date(c.div.pay) }}</span

@@ -36,7 +36,7 @@ const features = [
   ],
   [
     'Kurser og datakilder',
-    'Se historikk, kildehenvisninger og varsler om gamle data. Prøv sluttkurs og midlertidige verdier. Nettversjonen tilbyr en frakoblet kopi med fellesdata.',
+    'Se historikk, kildehenvisninger og varsler om gamle data. Prøv alternative beregningsmetoder og midlertidige verdier. Nettversjonen tilbyr en frakoblet kopi med fellesdata.',
   ],
   [
     'Språk og personvern',

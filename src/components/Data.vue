@@ -7,27 +7,12 @@ import { startTour } from '../lib/tour'
 
 import { ref, computed } from 'vue'
 import { Pencil, Plus, Undo2, ArrowUpRight } from '@lucide/vue'
-import { book, changes, patch, data, page, reports, toast } from '../state'
+import { changes, patch, data, page, reports } from '../state'
 import { date, fmt, market, money, labels, nowYear, lastFX, year } from '../lib/model'
 import { help, sources } from '../lib/help'
 import DataLog from './DataLog.vue'
 import Help from './Help.vue'
-const closeMode = computed(() => changes.value.some((c) => c.compare))
-function toggleClose() {
-  if (closeMode.value) {
-    changes.value = changes.value.filter((c) => !c.compare)
-    return
-  }
-  const days = new Set(book.value.trades.filter((t) => t.kind === 'espp' && !t.basis).map((t) => t.day))
-  const extra = Array.from(days)
-    .filter(
-      (d) => data.value.espp[d]?.close && !changes.value.some((c) => c.kind === 'espp' && c.key === d),
-    )
-    .map((key) => ({ kind: 'espp' as const, key, value: data.value.espp[key].close, compare: true }))
-  if (!extra.length) return toast(tr('Fant ingen ESPP-kjøp med en tilgjengelig sluttkurs uten egen verdi.'))
-  changes.value = [...changes.value, ...extra]
-  toast(tr('Sluttkurs brukes på ') + extra.length + tr(' kjøpsdatoer i denne økten.'))
-}
+import Methods from './Methods.vue'
 const tabs = translatedLabels({
   espp: 'ESPP',
   div: 'Utbytter',
@@ -89,19 +74,7 @@ const gaps = computed(() => [
         </button>
       </div>
     </div>
-    <div class="card stack tight" v-if="tab === 'espp' && book.trades.length">
-      <div class="between wrap">
-        <h3>{{ tr('Sammenlign med sluttkurs') }}</h3>
-        <button class="small" @click="toggleClose">
-          {{ closeMode ? tr('Tilbake til markedsverdi') : tr('Prøv sluttkurs') }}
-        </button>
-      </div>
-      <small>{{
-        tr(
-          'Bytt midlertidig fra snitt av høy og lav til sluttkurs for dine ESPP-kjøp. Egne verdier beholdes. Bruk dokumentert verdi ved rapportering.',
-        )
-      }}</small>
-    </div>
+    <Methods />
     <div v-if="changes.length" class="notice stack">
       <div class="between">
         <strong>{{ tr('Midlertidige verdier i denne økten') }}</strong><button
@@ -112,9 +85,7 @@ const gaps = computed(() => [
         </button>
       </div>
       <div v-for="(c, i) in changes" :key="i" class="between">
-        <span
-          >{{ c.compare ? tr('Sluttkurs · ESPP') : labels[c.kind] }} · {{ date(c.key) }} ·
-          {{ fmt(c.value, 6, 0) }}</span
+        <span>{{ labels[c.kind] }} · {{ date(c.key) }} · {{ fmt(c.value, 6, 0) }}</span
         ><button class="small" @click="changes = changes.filter((_, j) => i !== j)">
           <Undo2 />{{ tr('Angre') }}
         </button>

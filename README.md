@@ -38,7 +38,14 @@ Importen foregår lokalt og leser også skjulte rader. Lagrede celleverdier bruk
 
 **Kan ikke åpne JSON-filen?** Ved feil vises et eksempel ved siden av filen. Velg **Enkel** eller **Sammensatt** for å se og laste ned den aktuelle demoporteføljen. Den sammensatte viser blant annet fordeling av et delsalg mellom kjøp fra samme dag, flytting, en utelatt kjøpsrunde og manuell bankfordeling av en utbetaling. Bruk snarveiene under eksemplet for å se de aktuelle linjene. Store filer vises som utdrag. Rett en kopi av originalen. Ved feil passord vises ikke porteføljeinnholdet. Du kan også slå opp alle feltene under **Brukerveiledning → Hva betyr feltene i JSON-filen?**
 
-**Sammenligning med andre beregninger:** ESPP-programmet bruker gjennomsnittet av høyeste og laveste kurs på handelsdagen. Velg **Kurser og satser → ESPP → Prøv sluttkurs** for å sammenligne med den tidligere Excel-kalkulatoren, som brukte sluttkursen. Valget er midlertidig og endrer ikke ordinære kjøp eller dokumenterte inngangsverdier. Under **Skjerming → Historikk i kroner** kan du finne det første året med avvik. Kontroller handelsdag, kursgrunnlag, USD/NOK, utbyttesatser og avrunding mot dokumentasjonen fra arbeidsgiver og bank.
+### Prøv alternative beregningsmetoder
+
+Under **Kurser og satser** kan du prøve to metoder hver for seg eller samtidig. Kortet viser hvilke valg som har betydning for porteføljen. Begge bryterne er av som standard.
+
+- **Bruk sluttkurs ved ESPP-kjøp** sammenligner med den tidligere Excel-kalkulatoren. ESPP-programmet bruker normalt gjennomsnittet av høyeste og laveste kurs på handelsdagen. Egne kurser og dokumenterte inngangsverdier beholdes. Under **Skjerming → Historikk i kroner** kan du finne det første året med avvik.
+- **Bruk utbetalingsdato for skatt på utbytte** bytter fra ex-dato til utbetalingsdato for inntektsår og norsk skattesats. Det kan gjøre en forskjell ved årsskiftet eller en satsendring, som 6. oktober 2022.
+
+Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **Tilbakestill til standard** slår av begge bryterne uten å fjerne midlertidige verdier eller V2A-valg. Ny innlasting eller bytte av portefølje avslutter økten.
 
 ## Funksjoner
 
@@ -117,7 +124,9 @@ Les **Ansvarsfraskrivelse** i bunnteksten eller ved tallene under **Skattemeldin
 
 Beregningen er et kontrollgrunnlag for personlige skattytere bosatt i Norge. Den forutsetter hele ACN-aksjer, komplett historikk (eller at du starter med "blanke ark") og ordinære, direkte eide depoter. ASK, kapitalforsikring, selskapseie, gave/arv, inn- og utflytting, omorganisering, andre aksjeklasser og brøkdeler krever egen behandling. Ved historikk før Accenture plc i 2009 vises varsel. Før 2006 kreves dokumentert overgangsverdi. Appen fastsetter ikke kontinuitet, historisk RISK eller skatt ved det tidligere aksjebyttet.
 
-Appen bruker beholdningen rett før ex-datoen. Utbetalingsdatoen bestemmer valutakurs og hvilket år beløpet vises i. Modellen forutsetter at ex-dato og utbetalingsdato faller i samme kalenderår. Kontroller inntektsåret mot årsoppgaven hvis utbyttet ble vedtatt året før.
+Appen legger til grunn at retten til utbyttet er avklart på ex-datoen og bruker derfor denne datoen som standard for inntektsår og norsk skattesats. Dette er en modellforutsetning. Kontroller inntektsåret mot årsoppgaven og Skatteetatens veiledning, særlig hvis vedtaket ble gjort året før.
+
+Begge metodene bruker beholdningen og bankfordelingen rett før ex-dato. Valutakurs, irsk kildeskatt, V2A og mottatt utbytte følger utbetalingsdatoen. Ved ex-dato i desember og utbetaling i januar kan utbyttet derfor stå i skattegrunnlaget for ett år og i kontantavkastningen for det neste. Mangler valutakursen, vises ikke et ferdig NOK-beløp. Ved bruk av utbetalingsdato får aksjer solgt i et tidligere år ikke ny skjerming, og bortfalt skjerming gjenbrukes ikke.
 
 1. Inngangsverdi for ESPP foreslås som snitt av høy og lav ujustert kurs på kjøpsdagen eller forrige handelsdag, omregnet til NOK. Kontroller mot arbeidsgivers fordel ved erverv. Dokumentert NOK-verdi per aksje, inkludert kostnader, går foran beregnet verdi. Rabatten er kun med i separat illustrasjon av kontantavkastning.
 2. Ordinære kjøp, reinvestering og utførte VEIP-kjøp bruker faktisk pris med kostnader. RSU er avgrenset til mottatte hele aksjer med dokumentert skattemessig inngangsverdi. Registrer faktiske salg som egne handler. Kontroller brutto eller netto leveranse og eventuelt salg til dekning av skatt før registrering. Lønn, vesting og kontantoppgjør beregnes ikke.

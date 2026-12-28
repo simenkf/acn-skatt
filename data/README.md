@@ -24,7 +24,7 @@ Kjøpsdato velges blant 1. mai og 1. november fra og med 2003, samt to historisk
 
 ### Utbytte
 
-`declared` er hentet fra selskapets historikktabell og lagres som kildeinformasjon. Det er funnet enkelte datoforskjeller mot andre publikasjoner. Hver utdeling har `ex`, `pay` og `usd` per aksje. Appen bruker bare ex- og betalingsdato i utregningen.
+`declared` er hentet fra selskapets historikktabell og lagres som kildeinformasjon. Det er funnet enkelte datoforskjeller mot andre publikasjoner. Hver utdeling har `ex`, `pay` og `usd` per aksje. Datoene må følge `declared ≤ ex ≤ pay`, men kan ligge i forskjellige år. Beholdningen bestemmes rett før `ex`. Inntektsår og norsk sats følger normalt `ex`, alternativt `pay`. Valutakurs, V2A og mottatt utbytte følger alltid `pay`.
 
 Eldre data krever særskilt kontroll. Enkelte kilder har duplikater og feilplasserte desimaler. Historiske doble rader er kontrollert mot øvrige kilder. De to utdelingene i november 2011 og mai 2012 bruker 0,675 USD per aksje selv om selskapets oversikt viser 0,68. Antall historiske utdelinger kontrolleres mot kjent frekvens én gang per år fra 2005, halvårlig fra 2010 og kvartalsvis fra 2020. Dette er et varselsignal, ingen garanti for fullstendighet.
 

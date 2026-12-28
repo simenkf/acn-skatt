@@ -4,7 +4,8 @@ import { Calculator, ChevronDown } from '@lucide/vue'
 import { tr } from '../lib/i18n'
 import { type Report } from '../lib/engine'
 import { names, explanations, displayed, trace, type Metric } from '../lib/trace'
-import { book, reports, deductions, data, changes } from '../state'
+import { book, reports, deductions, data, effectiveChanges, temporaryV2A } from '../state'
+import { deduction } from '../lib/estimates'
 import Dialog from './Dialog.vue'
 
 const props = defineProps<{ metrics: Metric[]; year?: Report }>()
@@ -25,9 +26,12 @@ const result = computed(() => {
   const report = props.year ?? reports.value.at(-1)
   if (!visible.value || !report) return
   const years = props.year ? [props.year] : reports.value
-  const payments = props.year
-    ? deductions.value.filter((d) => d.p.pay.startsWith(String(report.y)))
-    : deductions.value
+  const payments =
+    props.year && (metric.value === 'gross' || metric.value === 'usd')
+      ? report.payouts.map((p) => deduction(p, book.value, temporaryV2A.value))
+      : props.year
+        ? deductions.value.filter((d) => d.p.pay.startsWith(String(report.y)))
+        : deductions.value
   return trace(metric.value, {
     report,
     previous: reports.value.find((y) => y.y === report.y - 1),
@@ -35,7 +39,7 @@ const result = computed(() => {
     payments,
     data: data.value,
     book: book.value,
-    changes: changes.value,
+    changes: effectiveChanges.value,
   })
 })
 const parts = computed(() =>

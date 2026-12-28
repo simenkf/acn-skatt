@@ -135,10 +135,10 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
       </div>
       <div>
         <span><Coins />{{ tr('Brutto utbytte i') }} {{ report.y }}</span
-        ><strong>{{ kr(report.gross) }}</strong
+        ><strong>{{ kr(report.receivedGross) }}</strong
         ><small
-          >{{ report.payouts.length }}
-          {{ report.payouts.length === 1 ? tr('utbetaling') : tr('utbetalinger') }}</small
+          >{{ report.received.length }}
+          {{ report.received.length === 1 ? tr('utbetaling') : tr('utbetalinger') }}</small
         >
       </div>
     </div>
