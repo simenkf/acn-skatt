@@ -119,6 +119,28 @@ button.choice.demo .tile {
   background: var(--bg);
   color: var(--body);
 }
+button.demo-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  text-align: left;
+  white-space: normal;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 17px;
+  background: var(--card);
+}
+button.demo-option small {
+  display: block;
+  margin-top: 5px;
+  line-height: 1.5;
+}
+button.demo-option .demo-chart {
+  width: 94px;
+  height: 94px;
+}
+button.demo-option > .lucide {
+  color: var(--purple);
+}
 .privacy {
   display: flex;
   align-items: center;
@@ -299,6 +321,18 @@ button.choice.demo .tile {
   }
 }
 @media (max-width: 500px) {
+  button.demo-option {
+    grid-template-columns: auto 1fr;
+    gap: 9px;
+    padding: 12px;
+  }
+  button.demo-option .demo-chart {
+    width: clamp(56px, 18vw, 82px);
+    height: auto;
+  }
+  button.demo-option > .lucide {
+    display: none;
+  }
   .print-trigger span {
     display: none;
   }

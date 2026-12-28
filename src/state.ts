@@ -3,7 +3,6 @@ import { computed, ref, shallowRef, watch, type Ref } from 'vue'
 import {
   blank,
   banks,
-  demo,
   nowYear,
   patched,
   validate,
@@ -19,6 +18,7 @@ import {
 } from './lib/model'
 import { bankHistory, bankNames } from './lib/inventory'
 import { diagnose } from './lib/diagnostics'
+import { examples, type ExampleMode } from './lib/examples'
 import { calculate } from './lib/engine'
 import { deduction } from './lib/estimates'
 import {
@@ -50,12 +50,13 @@ export const tourRequested = ref(false)
 export const touring = ref(false)
 const demoYear = 2025
 const portfolio = shallowRef<Book>(blank())
+const tourExample = shallowRef<Book>(examples.full.portfolio)
 const patches = shallowRef<Patch[]>([])
 const overrides = ref(new Set<string>())
 export const hasTemporary = computed(() => patches.value.length > 0 || overrides.value.size > 0)
 
 // Only the view uses sample data. File operations and history always use the real portfolio.
-export const book = computed(() => (touring.value ? demo() : portfolio.value))
+export const book = computed(() => (touring.value ? tourExample.value : portfolio.value))
 function tourSetting<T>(source: Ref<T>, example: () => T) {
   return computed({
     get: () => (touring.value ? example() : source.value),
@@ -72,6 +73,7 @@ export const page = ref<Page>('home'),
 export const modal = ref<
   | ''
   | 'edit'
+  | 'demo'
   | 'excel'
   | 'table'
   | 'invalid'
@@ -271,10 +273,12 @@ function load(b: Book, filename = '', ref?: FileRef, raw = '', password = '') {
   close()
   go('home')
 }
-export function reset(example = false) {
+export function reset(example?: ExampleMode) {
   if (!canReplace()) return
-  load(example ? demo() : blank())
-  isDemo.value = example
+  const sample = example ? examples[example].portfolio : blank()
+  tourExample.value = example ? sample : examples.full.portfolio
+  load(sample)
+  isDemo.value = !!example
   if (example) selected.value = demoYear
   tourRequested.value = true
 }
