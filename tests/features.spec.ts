@@ -65,7 +65,14 @@ test('versjon, språk, rapport og valg av utskrift', async ({ page: p }) => {
   await nav(p, 'report')
   const before = await p.locator('.reportrow strong').allTextContents()
   await expect(p.locator('.annual')).toContainText('Deduction for risk-free return')
+  await p.evaluate(() => {
+    window.print = () =>
+      document.body.setAttribute('data-printed', String(!document.querySelector('dialog[open]')))
+  })
+  await p.locator('.pagehead').getByRole('button', { name: 'Print / PDF' }).click()
   await p.locator('.print-choice select').selectOption({ index: 1 })
+  await p.locator('.print-choice button').click()
+  await expect(p.locator('body')).toHaveAttribute('data-printed', 'true')
   await p.emulateMedia({ media: 'print' })
   await expect(p.locator('.annual table').first()).toBeHidden()
   await expect(p.locator('.annual .report-main').first()).toBeVisible()
@@ -75,6 +82,65 @@ test('versjon, språk, rapport og valg av utskrift', async ({ page: p }) => {
   expect((await p.locator('.reportrow strong').allTextContents()).map((s) => s.replace(/\D/g, ''))).toEqual(
     before.map((s) => s.replace(/\D/g, '')),
   )
+})
+test('skjuler føringshjelpen og sentrerer tall ved siden av teksten på mobil', async ({ page: p }) => {
+  await open(p, book([buy]))
+  await nav(p, 'report')
+  await p.setViewportSize({ width: 320, height: 750 })
+  const help = p.locator('.report-intro p')
+  await expect(help).toBeHidden()
+  await p.getByText('Hvor fører jeg tallene i skattemeldingen?').click()
+  await expect(help).toBeVisible()
+  await expect(help).toContainText('Utenlandske aksjer')
+  const rows = p.locator('.reportrow')
+  await expect(rows).toHaveCount(4)
+  for (const row of await rows.all()) {
+    const text = await row.locator('div').boundingBox()
+    const value = await row.locator('strong').boundingBox()
+    expect(text!.width).toBeLessThanOrEqual((await row.boundingBox())!.width / 2)
+    expect(value!.x - text!.x - text!.width).toBeGreaterThanOrEqual(16)
+    expect(value!.y + value!.height / 2).toBeCloseTo(text!.y + text!.height / 2, 0)
+  }
+})
+test('viser formue og skattepliktig utbytte i USD uten manuell kurs', async ({ page: p }) => {
+  await open(p, book([buy]))
+  const net = p.locator('.callout dl div').filter({ hasText: 'Skattepliktig utbytte' }).locator('dd')
+  const nok = await net.innerText()
+  await nav(p, 'report')
+  const row = (name: string) => p.locator('.reportrow').filter({ hasText: name })
+  await expect(row('Skattepliktig utbytte').locator('strong')).toHaveText(nok)
+  await expect(p.locator('.account-fields')).toContainText('IE00B4BNMY34')
+  await expect(p.locator('.report-sums h2')).toHaveText([/Grunnlag/, /Utbetalinger/, /Skjermingsfradrag/])
+  await button(p, 'USD').click()
+  await expect(p.locator('.report-main input')).toHaveCount(0)
+  await expect(row('Formue').locator('strong')).toHaveText('268 USD')
+  await expect(row('Skattepliktig utbytte').locator('strong')).toHaveText('≈ 3 USD')
+  await expect(row('Anvendt skjerming').locator('strong')).toHaveText('36 kr')
+  await button(p, 'NOK').click()
+  await expect(row('Skattepliktig utbytte').locator('strong')).toHaveText(nok)
+})
+test('salg av hele beholdningen viser tap og gevinst separat og inkluderer brukt skjerming', async ({
+  page: p,
+}) => {
+  await open(
+    p,
+    book([
+      { ...buy, day: '2024-12-20', qty: 2, bank: 'DNB' },
+      { ...buy, id: 'b', kind: 'sale', day: '2025-01-06', price: 110, bank: 'DNB' },
+      { ...buy, id: 'c', kind: 'sale', day: '2025-01-07', price: 90, bank: 'DNB' },
+    ]),
+  )
+  const values = ['0', '0 kr', '0 kr', '61 kr', '100 kr', '39 kr']
+  await expect(p.locator('.callout dd')).toHaveText(values)
+  await nav(p, 'report')
+  await expect(p.locator('.account-fields dd').nth(1)).toContainText('DNB')
+  await expect(p.locator('.reportrow strong')).toHaveText(values)
+  await p.locator('.report-main .trace-trigger').first().click()
+  await expect(p.locator('.trace option:checked')).toHaveText('Anvendt skjerming')
+  await expect(p.locator('.trace-total strong')).toHaveText('39,00 kr')
+  await p.keyboard.press('Escape')
+  await button(p, 'USD').click()
+  await expect(p.locator('.reportrow strong').nth(2)).toHaveText('0 USD')
 })
 test('innliming, hull, utelatte rader og angre en hel import', async ({ page: p }) => {
   await button(p, 'Start tom portefølje').click()
@@ -139,7 +205,7 @@ test('slipp fil, prøv delsalg og årsskifte, lagre kun virkelig salg med valgt 
   await p.locator('dialog button.primary').click()
   await nav(p, 'report')
   await expect(
-    p.locator('.reportrow').filter({ hasText: 'Gevinst etter skjerming' }).locator('strong'),
+    p.locator('.reportrow').filter({ hasText: 'Skattepliktig gevinst' }).locator('strong'),
   ).toHaveText('100 kr')
   expect((await save(p)).book.trades[2].picks).toEqual([{ id: 'b', qty: 1 }])
 })
@@ -171,6 +237,23 @@ test('V2A for én av to banker, kalenderfil, utløp og neste utbetaling', async 
   await expect(p.locator('.next-payment')).toContainText('$25,64')
 })
 
+test('skattemeldingen viser utbetalende bank selv etter flytting av alle aksjene', async ({ page: p }) => {
+  await open(p, book([buy, { day: '2025-03-01', id: 'm', kind: 'move', bank: 'UBS', qty: 1, to: 'DNB' }]))
+  await nav(p, 'report')
+  const banks = p.locator('.account-fields dd').nth(1)
+  await expect(banks).toContainText('DNB')
+  await expect(banks).toContainText('UBS')
+  await expect(p.getByText('Tallene gjelder alle banker samlet.', { exact: false })).toBeVisible()
+})
+test('skattemeldingen bruker lagret utbetalingsbank ved flytting før utbetaling', async ({ page: p }) => {
+  await open(p, {
+    ...book([buy, { day: '2025-02-01', id: 'm', kind: 'move', bank: 'UBS', qty: 1, to: 'DNB' }]),
+    dividendBanks: { '2025-02-14': [{ bank: 'DNB', qty: 1 }] },
+  })
+  await nav(p, 'report')
+  await expect(p.locator('.account-fields dd').nth(1)).toHaveText('DNB')
+  await expect(p.getByText('Tallene gjelder alle banker samlet.', { exact: false })).toHaveCount(0)
+})
 test('flytting etter ex-dagen, delvis utbetaling, banktall og angre', async ({ page: p }) => {
   const original = {
     ...book([
@@ -337,13 +420,14 @@ test('viser grunnlaget bak skjerming, salg, utbytte og kildeskatt med samme summ
 }) => {
   await p.locator('.demo').click()
   await nav(p, 'report')
-  const shield = p.locator('.report-sums .card').first()
+  const shield = p.locator('.report-sums .card').filter({ hasText: 'Skjermingsfradrag' })
   const amount = await shield
     .locator('.line')
     .filter({ hasText: 'Brukt på utbytte' })
     .locator('strong')
     .innerText()
   await p.locator('.report-main .trace-trigger').first().click()
+  await p.locator('.trace select').selectOption('used')
   const total = p.locator('.trace-total strong')
   await expect(total).toHaveText(amount)
   await p.locator('.trace-row>button').nth(2).click()
@@ -414,7 +498,8 @@ test('viser kontakt og ansvar uten å legge en e-postadresse i siden', async ({ 
   await expect(p.locator('html')).toHaveAttribute('data-contact', 'mailto:' + address)
   await nav(p, 'report')
   await p.locator('.lang').click()
-  await p.locator('.report-main .disclaimer').click()
+  await p.locator('.report-intro summary').click()
+  await p.locator('.report-intro .disclaimer').click()
   await expect(p.locator('dialog')).toContainText('my own tax return')
   await p.keyboard.press('Escape')
   await p.locator('footer .disclaimer').click()

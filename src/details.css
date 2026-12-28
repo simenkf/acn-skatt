@@ -563,7 +563,7 @@ button.link.disclaimer:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.report-main .note .disclaimer {
+.report-intro .disclaimer {
   color: var(--purple);
   padding: 0 2px;
   font-size: 0.83rem;

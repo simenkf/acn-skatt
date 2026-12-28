@@ -49,10 +49,10 @@ export function startTour() {
       'Når du registrerer en handel, oppdateres beregningene automatisk. Du trenger ikke slå opp valutakurser, summere utbytte eller regne ut skjerming.',
     ),
     step(
-      'report',
-      '.pagehead',
+      'home',
+      () => (compact.matches ? '.callout .primary' : '.callout'),
       'Skattemelding',
-      'Her finner du tallene du skal føre. Velg riktig inntektsår, sjekk eventuelle varsler og sammenlign tallene med det som allerede er fylt ut i skattemeldingen.',
+      'Her ser du årets nøkkeltall. Klikk på «Se skattemelding» for å se alle feltene du skal fylle ut, eller velge et tidligere inntektsår.',
     ),
     step(
       'home',
@@ -100,7 +100,7 @@ export function startTour() {
       closeButton.textContent = tr('Avslutt omvisning')
     },
     onHighlighted(element) {
-      if (!element || !compact.matches) return
+      if (!element || (!compact.matches && !element.matches('.callout'))) return
       requestAnimationFrame(() => {
         if (tour.getActiveElement() !== element) return
         element.scrollIntoView({ block: 'start' })

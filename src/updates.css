@@ -228,6 +228,9 @@ textarea {
 }
 @media print {
   .print-choice,
+  .report-intro,
+  .report-main .segment,
+  .report-main details,
   .annual .screen-date,
   .save-reminder,
   main .ribbon,
@@ -238,7 +241,8 @@ textarea {
   .annual.compact > :not(.report-name, .report-main, .report-sums, p.printonly) {
     display: none !important;
   }
-  .annual.compact .report-main :is(.note, details, .calcbox, .flex, small),
+  .annual.compact .report-main :is(.note, .notice, .account-fields, .flex, small),
+  .annual.compact .payouts,
   .compact .bank-total {
     display: none !important;
   }
@@ -280,12 +284,6 @@ textarea {
   .annual .scroll th {
     white-space: normal;
   }
-}
-
-small.print-hint {
-  width: 100%;
-  padding: 0;
-  display: block;
 }
 
 .payment-banks {
@@ -464,11 +462,13 @@ button:has(> .keytip) {
 .sale-lots th:not(:first-child) {
   white-space: normal;
 }
-.overview > .card:first-child {
+.overview > .card:first-child,
+.overview .timeline {
   display: flex;
   flex-direction: column;
 }
-.overview > .card:first-child > .plot {
+.overview .timeline,
+.overview .plot {
   flex-grow: 1;
 }
 .timeline .plot {

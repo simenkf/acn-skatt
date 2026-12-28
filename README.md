@@ -24,7 +24,7 @@ Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portef�
 2. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
 3. Legg inn alle andre kjøp og salg i samme aksjeklasse, også i andre direkte eide depoter. Registrer faktiske salg med pris og gebyr i USD. Legg inn interne flyttinger som «Flytting».
 4. Velg **Lagre fil** og ta vare på den nyeste `.json`-filen i en privat mappe utenfor Git-prosjektet, for eksempel i iCloud Drive eller OneDrive. Når bare du har tilgang til mappen, er lagring uten passord enklest. Åpne siste versjon neste gang.
-5. Velg **Skattemelding** og riktig år. Her står alle tall som skal føres i skattemeldingen når de ikke er ført der autoamtisk. Bruk «Skriv ut / PDF» om du vil ta vare på beregningene som ligger til grunn, uten å gå tilbake til appen.
+5. Velg **Skattemelding** og riktig år. Følg veiledningen for «Utenlandske aksjer» og kontroller det som allerede er ført for hver bank. Tallene gjelder alle banker samlet. Velg NOK eller USD for formue og skattepliktig utbytte. Ved delvis skjerming viser ≈ et anslag i USD basert på den skattepliktige andelen av årets brutto utbytte. Bruk «Skriv ut / PDF» for å ta vare på beregningene.
 
 ### Import av kjøp
 

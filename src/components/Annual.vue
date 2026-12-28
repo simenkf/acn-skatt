@@ -3,7 +3,7 @@ import Disclaimer from './Disclaimer.vue'
 import Calculation from './Calculation.vue'
 import { tr } from '../lib/i18n'
 import { lastChecked } from '../lib/freshness'
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { Copy, ArrowRight, Printer, ArrowUpRight, TriangleAlert } from '@lucide/vue'
 import {
   viewLot,
@@ -19,9 +19,10 @@ import {
   selected,
   inventory,
 } from '../state'
-import { date, fmt, kr, labels, money, nowYear, today } from '../lib/model'
-import { total } from '../lib/engine'
+import { D, date, fmt, kr, labels, money, nowYear, today } from '../lib/model'
+import { appliedShield, total } from '../lib/engine'
 import Help from './Help.vue'
+import Dialog from './Dialog.vue'
 import Plot from './Plot.vue'
 import Tax from './Tax.vue'
 import YearPicker from './YearPicker.vue'
@@ -34,25 +35,68 @@ const r = computed(() =>
 )
 const deductionsByDay = computed(() => new Map(deductions.value.map((d) => [d.p.pay, d])))
 const sold = computed(() => r.value!.lines.filter((l) => l.sale))
+const banks = computed(() => {
+  const names = new Set([...r.value!.banks].filter(([, n]) => n > 0).map(([name]) => name))
+  for (const l of sold.value) if (l.sale) names.add(l.sale.bank)
+  for (const payout of r.value!.payouts) {
+    for (const row of deductionsByDay.value.get(payout.pay)!.rows) names.add(row.bank)
+  }
+  return [...names]
+})
+const usd = ref(false)
 const fields = computed(() => {
   const a = r.value!
-  const rows = [
-    [tr('Antall aksjer'), a.n, tr('Hele beholdningen i alle ordinære depoter')],
-    [tr('Formuesverdi'), a.value, tr('Markedsverdi før eventuell verdsettingsrabatt')],
-    [tr('Brutto utbytte'), a.gross, tr('Før kildeskatt og skjerming')],
-    [tr('Skjerming brukt på utbytte'), a.used, tr('Bare fradraget som faktisk reduserer utbytte')],
-    [tr('Utbytte etter skjerming'), a.net, tr('Kontrollsum hvis skjerming oppgis separat')],
-  ] as const
+  const wealth = !a.n ? D(0) : a.close ? D(a.close).mul(a.n) : null
+  // Apply the taxable share of gross dividends to the actual USD payouts.
+  const dividend = a.net?.isZero()
+    ? D(0)
+    : a.net && a.gross?.gt(0)
+      ? a.payouts
+          .reduce((sum, p) => sum.plus(p.dollars), D(0))
+          .mul(a.net)
+          .div(a.gross)
+      : null
   return [
-    ...rows,
+    [
+      tr('Antall aksjer per 31. desember i inntektsåret'),
+      a.n,
+      tr('Tell alle ordinære depoter. Har du solgt alt, fører du 0.'),
+    ],
+    [
+      tr('Formue'),
+      usd.value ? wealth : a.value,
+      tr('Markedsverdi før eventuell verdsettingsrabatt'),
+      usd.value,
+    ],
+    [
+      tr('Skattepliktig utbytte'),
+      usd.value ? dividend : a.net,
+      tr('Brutto utbytte minus skjerming, før kildeskatt. Før 0 hvis skjermingen dekker alt.'),
+      usd.value,
+      usd.value && a.net?.gt(0) && a.used?.gt(0),
+    ],
     ...(sold.value.length
       ? ([
-          [tr('Gevinst etter skjerming'), a.gain, tr('Sum positive gevinster etter fradrag')],
-          [tr('Tap'), a.loss, tr('Sum tap oppgitt som positivt beløp')],
-          [tr('Skjerming brukt på gevinst'), a.offset, tr('Allerede trukket fra gevinsten ovenfor')],
+          [
+            tr('Skattepliktig gevinst'),
+            a.gain,
+            tr('Gevinst etter skjerming. Før summen av gevinstene, ikke salgssummen.'),
+          ],
+          [
+            tr('Fradragsberettiget tap'),
+            a.loss,
+            tr('Før summen av tapene uten minustegn. Ikke trekk tap fra gevinst selv.'),
+          ],
         ] as const)
       : []),
-  ]
+    [
+      tr('Anvendt skjerming'),
+      appliedShield(a),
+      tr(
+        'Brukt på utbytte og gevinst til sammen. Beløpet er allerede trukket fra. Ikke ta med ubrukt skjerming.',
+      ),
+    ],
+  ] as const
 })
 const shield = computed(() => {
   const a = r.value!
@@ -73,6 +117,7 @@ const values = computed(() =>
 )
 const version = __VERSION__
 const compact = ref(false)
+const printOpen = ref(false)
 // The year-end value uses the exchange rate on 1 January of the following year.
 const reportChanges = computed(() => {
   const y = r.value?.y
@@ -85,7 +130,11 @@ const temporaryReport = computed(
   () =>
     reportChanges.value.length > 0 || r.value?.payouts.some((p) => deductionsByDay.value.get(p.pay)?.temp),
 )
-const print = () => window.print()
+async function print() {
+  printOpen.value = false
+  await nextTick()
+  window.print()
+}
 
 async function copy(n: string, label: string) {
   try {
@@ -101,23 +150,54 @@ async function copy(n: string, label: string) {
     <Tax v-if="page === 'tax'" />
     <section class="stack annual" v-else :class="{ compact: compact && page === 'report' }">
       <template v-if="page === 'report'">
+        <Teleport to="#page-actions">
+          <button
+            class="print-trigger"
+            :aria-label="tr('Skriv ut / PDF')"
+            :title="tr('Skriv ut / PDF')"
+            aria-haspopup="dialog"
+            @click="printOpen = true"
+          >
+            <Printer /><span>{{ tr('Skriv ut / PDF') }}</span>
+          </button>
+        </Teleport>
+        <Teleport to="body">
+          <Dialog v-if="printOpen" :title="tr('Skriv ut / PDF') + ' · ' + r.y" @dismiss="printOpen = false">
+            <div class="stack print-choice">
+              <label
+                >{{ tr('Utskriftsformat') }}
+                <select v-model="compact">
+                  <option :value="false">{{ tr('Detaljert utskrift') }}</option>
+                  <option :value="true">{{ tr('Kort utskrift · én side') }}</option>
+                </select>
+              </label>
+              <small>{{
+                compact
+                  ? tr('Én side med rapporteringstall, skjerming og årssluttverdier.')
+                  : tr(
+                      'Inkluderer også kjøp, eventuelle salg, utbetalinger og midlertidige verdier for året.',
+                    )
+              }}</small>
+              <button class="primary" @click="print"><Printer />{{ tr('Skriv ut / PDF') }}</button>
+            </div>
+          </Dialog>
+        </Teleport>
         <div class="between wrap report-name">
-          <div>
+          <div class="printonly">
             <span class="eyebrow">Accenture plc · ACN</span>
             <h2>{{ tr('Irland · IE00B4BNMY34') }}</h2>
           </div>
-          <div class="flex wrap print-choice">
-            <select :aria-label="tr('Utskriftsformat')" class="fit" v-model="compact">
-              <option :value="false">{{ tr('Detaljert utskrift') }}</option>
-              <option :value="true">{{ tr('Kort utskrift · én side') }}</option>
-            </select>
-            <button @click="print"><Printer />{{ tr('Skriv ut / PDF') }}</button>
-          </div>
-          <small class="print-choice print-hint">{{
-            compact
-              ? tr('Én side med rapporteringstall, skjerming og årssluttverdier.')
-              : tr('Inkluderer også kjøp, eventuelle salg, utbetalinger og midlertidige verdier for året.')
-          }}</small>
+          <details class="report-intro">
+            <summary>{{ tr('Hvor fører jeg tallene i skattemeldingen?') }}</summary>
+            <p class="note">
+              {{
+                tr(
+                  'Gå til «Finans» i skattemeldingen. Finn Accenture og velg «Åpne og endre». Mangler aksjen, legg til «Utenlandske aksjer».',
+                )
+              }}
+              <Disclaimer />
+            </p>
+          </details>
         </div>
         <p class="printonly">
           ACN Skatt {{ version }} · Data {{ date(lastChecked) }} {{ tr('· Inntektsåret') }} {{ r.y }}
@@ -160,134 +240,211 @@ async function copy(n: string, label: string) {
         </div>
       </div>
       <div class="card report-main" v-if="page === 'report'">
-        <div class="between wrap">
-          <h2>{{ tr('Tall til skattemeldingen') }}</h2>
-          <span class="tag">{{ r.y }} {{ tr('· Hele kroner') }}</span>
+        <div class="between">
+          <h2>{{ tr('Fyll inn disse tallene') }} · {{ r.y }}</h2>
+          <div class="segment" role="group" :aria-label="tr('Valuta for formue og skattepliktig utbytte')">
+            <button :aria-pressed="!usd" :class="{ active: !usd }" @click="usd = false">NOK</button>
+            <button :aria-pressed="usd" :class="{ active: usd }" @click="usd = true">USD</button>
+          </div>
         </div>
         <p class="note">
           {{
             tr(
-              'Finn Accenture under Finans og aksjer. Kontroller forhåndsutfylte beløp fra norske banker før du legger inn eller retter noe. Tallene her gjelder samlet beholdning.',
+              'Sjekk det som er forhåndsutfylt. Resten av feltene, inkludert kontonummer, kan normalt stå tomme.',
             )
           }}
-          <Disclaimer />
         </p>
-        <div class="reportrow" v-for="[name, v, desc] in fields" :key="name">
+        <dl class="account-fields">
+          <div>
+            <dt>{{ tr('Land') }}</dt>
+            <dd>{{ tr('Irland') }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('Kontofører/bank') }}</dt>
+            <dd>{{ banks.join(' · ') || tr('Se årsoppgaven') }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('Navn på aksjeselskap') }}</dt>
+            <dd>Accenture PLC</dd>
+          </div>
+          <div>
+            <dt>ISIN</dt>
+            <dd>IE00B4BNMY34</dd>
+          </div>
+        </dl>
+        <details>
+          <summary>{{ tr('Hva betyr land, bank og ISIN?') }}</summary>
+          <p>
+            <b>{{ tr('Land') }}:</b> {{ tr('Selskapets hjemland, selv om aksjen handles i USA.') }}
+          </p>
+          <p>
+            <b>{{ tr('Kontofører/bank') }}:</b>
+            {{ tr('Bruk banken som oppbevarer aksjene dine, for eksempel UBS.') }}
+          </p>
+          <p>
+            <b>ISIN:</b> {{ tr('Aksjens internasjonale ID. Bruk denne koden, ikke børssymbolet ACN.') }}
+          </p>
+        </details>
+        <p v-if="banks.length > 1" class="notice">
+          {{
+            tr(
+              'Tallene gjelder alle banker samlet. Sjekk det som er forhåndsutfylt mot årsoppgavene. Fordel på riktig bank og før bare det som mangler. Ikke kopier totalen til hver bank.',
+            )
+          }}
+        </p>
+        <div class="reportrow" v-for="[name, v, desc, dollars, estimate] in fields" :key="name">
           <div>
             {{ name }}<small>{{ desc }}</small>
           </div>
-          <strong>{{ typeof v === 'number' ? fmt(v, 0) : kr(v) }}</strong>
+          <strong
+            >{{ estimate ? '≈ ' : ''
+            }}{{ typeof v === 'number' ? fmt(v, 0) : dollars && v ? fmt(v, 0) + ' USD' : kr(v) }}</strong
+          >
           <button
             class="icon"
             :aria-label="tr('Kopier ') + name"
             :disabled="v === null"
-            @click="copy(Number(v).toFixed(0), name)"
+            @click="v !== null && copy(v.toFixed(0), name)"
           >
             <Copy />
           </button>
         </div>
-        <div class="calcbox gap-top">
+        <p v-if="sold.length" class="note">
           {{
             tr(
-              'Hvis skjemaet spør etter brutto utbytte og skjerming hver for seg, bruker du begge feltene. Unngå å trekke fra skjerming to ganger. Beløpene er i NOK før oppjustering.',
+              'Se «Realisasjoner» nedenfor for hvert salg. De eldste aksjene regnes normalt som solgt først. Skjerming kan redusere gevinst, men ikke øke tap.',
             )
           }}
-        </div>
-        <details class="gap-top">
-          <summary>{{ tr('Hvordan bruker jeg tallene?') }}</summary>
-          <p>
-            {{
-              tr(
-                'Finn «Finans» i skattemeldingen og søk etter aksjer. Åpne en eksisterende oppføring for Accenture, eller legg til aksjen hvis den mangler. Bruk selskapets hjemland Irland, selv om den handles i USA. Kontroller ISIN og aksjeklasse.',
-              )
-            }}
-          </p>
-          <p>
-            {{
-              tr(
-                'Sammenlign med det bankene har rapportert. Oppgi bare det som mangler, slik at summen blir riktig. Er det flere banker, må gevinst og skjerming fortsatt avstemmes samlet. Oppgir du beløp i kroner, velger du NOK.',
-              )
-            }}
-          </p>
-          <p>
-            {{
-              tr(
-                'Følg felttekstene for det aktuelle inntektsåret. Bruk formue før rabatt og gevinst etter skjerming der dette etterspørres. Fremført skjerming beholdes i beregningsgrunnlaget ditt til senere år. Kontroller eventuelt trukket kildeskatt særskilt.',
-              )
-            }}
-          </p>
-        </details>
+        </p>
         <div class="flex wrap gap-top">
           <Calculation
             :year="r"
             :metrics="
               sold.length
-                ? ['used', 'gross', 'net', 'n', 'value', 'gain', 'loss', 'offset']
-                : ['used', 'gross', 'net', 'n', 'value']
+                ? ['applied', 'gross', 'net', 'n', 'value', 'gain', 'loss', 'used', 'offset']
+                : ['applied', 'gross', 'net', 'n', 'value']
             "
           />
-          <button class="link" @click="go('tax')">{{ tr('Vurder kildeskatt') }} <ArrowRight /></button
-          ><a
-            target="_blank"
-            rel="noreferrer"
-            href="https://www.skatteetaten.no/person/skatt/skattemelding/"
+          <a target="_blank" rel="noreferrer" href="https://www.skatteetaten.no/person/skatt/skattemelding/"
             >{{ tr('Til Skatteetaten') }} <ArrowUpRight
           /></a>
         </div>
       </div>
-      <template v-if="page !== 'div'">
-        <div class="grid2 report-sums">
-          <div class="card">
-            <div class="between wrap">
-              <h2>{{ tr('Skjermingsfradrag') }} <Help name="carry" /></h2>
-              <Calculation
-                :year="r"
-                :metrics="['used', 'opening', 'earned', 'available', 'offset', 'expired', 'closing']"
-              />
-            </div>
-            <div class="line" v-for="[k, v] in shield" :key="k">
-              <span>{{ k }}</span><strong>{{ kr(v, 2) }}</strong>
-            </div>
+      <Dividends v-if="page === 'div'" />
+      <div class="report-sums" :class="page === 'shield' ? 'grid2' : 'stack'">
+        <div class="card report-main" v-if="page === 'report'">
+          <div class="between wrap">
+            <h2>{{ tr('Grunnlag ved årsslutt') }} <Help name="fx" /></h2>
+            <Calculation :year="r" :metrics="['value', 'cost', 'n']" />
           </div>
-          <div class="card report-main" v-if="page === 'report'">
-            <div class="between wrap">
-              <h2>{{ tr('Grunnlag ved årsslutt') }} <Help name="fx" /></h2>
-              <Calculation :year="r" :metrics="['value', 'cost', 'n']" />
-            </div>
-            <div class="line">
-              <span>{{ tr('Sluttkurs') }} {{ date(data.end[r.y]?.date) }}</span
-              ><strong>{{ money(r.close) }}</strong>
-            </div>
-            <div class="line">
-              <span>USD/NOK {{ date(r.fx?.date) }}</span
-              ><strong>{{ fmt(r.fx?.rate, 4) }}</strong>
-            </div>
-            <div class="line">
-              <span>{{ tr('Skjermingsrente') }}</span><strong>{{
-                r.rate == null ? '–' : fmt(r.rate, 2) + ' %'
-              }}</strong>
-            </div>
-            <div class="line">
-              <span>{{ tr('Inngangsverdi i behold') }}</span><strong>{{ kr(r.cost, 2) }}</strong>
-            </div>
-            <template v-for="[bank, n] of r.banks" :key="bank"
-              ><div v-if="n" class="line bank-total">
-                <span>{{ bank }}</span><strong>{{ n }} {{ tr('aksjer') }}</strong>
-              </div></template
-            >
-            <button @click="go('shield')" class="link gap-top">
-              {{ tr('Se skjerming per kjøp') }} <ArrowRight />
-            </button>
+          <div class="line">
+            <span>{{ tr('Sluttkurs') }} {{ date(data.end[r.y]?.date) }}</span
+            ><strong>{{ money(r.close) }}</strong>
           </div>
-          <div v-else class="card">
-            <h2>{{ tr('Fremført over tid') }}</h2>
-            <small>{{ tr('Ubrukt skjerming i NOK ved årsslutt') }}</small><Plot
-              :points="values"
-              :suffix="tr('kr')"
-              bars
+          <div class="line">
+            <span>USD/NOK {{ date(r.fx?.date) }}</span
+            ><strong>{{ fmt(r.fx?.rate, 4) }}</strong>
+          </div>
+          <div class="line">
+            <span>{{ tr('Skjermingsrente') }}</span><strong>{{
+              r.rate == null ? '–' : fmt(r.rate, 2) + ' %'
+            }}</strong>
+          </div>
+          <div class="line">
+            <span>{{ tr('Inngangsverdi i behold') }}</span><strong>{{ kr(r.cost, 2) }}</strong>
+          </div>
+          <template v-for="[bank, n] of r.banks" :key="bank"
+            ><div v-if="n" class="line bank-total">
+              <span>{{ bank }}</span><strong>{{ n }} {{ tr('aksjer') }}</strong>
+            </div></template
+          >
+          <button @click="go('shield')" class="link gap-top">
+            {{ tr('Se skjerming per kjøp') }} <ArrowRight />
+          </button>
+        </div>
+        <div class="card payouts" v-if="page !== 'shield'">
+          <div class="between wrap">
+            <h2>{{ tr('Utbetalinger i') }} {{ r.y }} <Help name="payout" /></h2>
+            <YearPicker
+              v-if="page === 'div'"
+              v-model="dividendYear"
+              :years="reports.map((a) => a.y)"
+              :label="tr('Utbetalingsår')"
             />
           </div>
+          <div class="scroll gap-top" v-if="r.payouts.length">
+            <table>
+              <thead>
+                <tr>
+                  <th>{{ tr('Ex-dato') }}</th>
+                  <th>{{ tr('Utbetalt') }}</th>
+                  <th>{{ tr('Aksjer') }}</th>
+                  <th>{{ tr('Per aksje') }}</th>
+                  <th>{{ tr('Brutto USD') }}</th>
+                  <th>USD/NOK</th>
+                  <th>{{ tr('Brutto NOK') }}</th>
+                  <th>{{ tr('Trekk USD¹') }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="d in r.payouts" :key="d.ex">
+                  <td>{{ date(d.ex) }}</td>
+                  <td>{{ date(d.pay) }}</td>
+                  <td>{{ d.n }}</td>
+                  <td>{{ money(d.usd) }}</td>
+                  <td>{{ fmt(d.dollars) }}</td>
+                  <td>
+                    {{ fmt(d.fx?.rate, 4)
+                    }}<small v-if="d.fx?.date !== d.pay">{{ date(d.fx?.date) }}</small>
+                  </td>
+                  <td>{{ fmt(d.gross) }}</td>
+                  <td>
+                    {{ fmt(deductionsByDay.get(d.pay)?.usd)
+                    }}<small v-if="deductionsByDay.get(d.pay)?.temp">{{ tr('Kun i økten') }}</small>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <div class="line">
+              <span>{{ tr('Brutto utbytte') }}</span><strong>{{ kr(r.gross, 2) }}</strong>
+            </div>
+            <small>{{
+              tr('¹ Anslått kildeskatt ut fra utbetalende bank og V2A. Kontroller mot banken.')
+            }}</small>
+          </div>
+          <p v-else>{{ tr('Ingen registrerte utbetalinger for denne beholdningen i') }} {{ r.y }}.</p>
         </div>
+        <div class="card" v-if="page !== 'div'">
+          <div class="between wrap">
+            <h2>{{ tr('Skjermingsfradrag') }} <Help name="carry" /></h2>
+            <Calculation
+              :year="r"
+              :metrics="[
+                'applied',
+                'opening',
+                'earned',
+                'available',
+                'used',
+                'offset',
+                'expired',
+                'closing',
+              ]"
+            />
+          </div>
+          <div class="line" v-for="[k, v] in shield" :key="k">
+            <span>{{ k }}</span><strong>{{ kr(v, 2) }}</strong>
+          </div>
+        </div>
+        <div v-if="page === 'shield'" class="card">
+          <h2>{{ tr('Fremført over tid') }}</h2>
+          <small>{{ tr('Ubrukt skjerming i NOK ved årsslutt') }}</small><Plot
+            :points="values"
+            :suffix="tr('kr')"
+            bars
+          />
+        </div>
+      </div>
+      <template v-if="page !== 'div'">
         <div v-if="page === 'shield'" class="calcbox">
           {{ tr('Årets skjerming per aksje = (inngangsverdi + ubrukt skjerming) ×') }}
           {{ r.rate == null ? tr('skjermingsrente') : fmt(r.rate, 2) + ' %'
@@ -377,7 +534,6 @@ async function copy(n: string, label: string) {
           </div>
         </div>
       </template>
-      <Dividends v-if="page === 'div'" />
       <div class="card" v-if="page === 'shield'">
         <h2>{{ tr('Historikk i kroner') }}</h2>
         <div class="scroll gap-top">
@@ -412,57 +568,6 @@ async function copy(n: string, label: string) {
             </tbody>
           </table>
         </div>
-      </div>
-      <div class="card" v-if="page !== 'shield'">
-        <div class="between wrap">
-          <h2>{{ tr('Utbetalinger i') }} {{ r.y }} <Help name="payout" /></h2>
-          <YearPicker
-            v-if="page === 'div'"
-            v-model="dividendYear"
-            :years="reports.map((a) => a.y)"
-            :label="tr('Utbetalingsår')"
-          />
-        </div>
-        <div class="scroll gap-top" v-if="r.payouts.length">
-          <table>
-            <thead>
-              <tr>
-                <th>{{ tr('Ex-dato') }}</th>
-                <th>{{ tr('Utbetalt') }}</th>
-                <th>{{ tr('Aksjer') }}</th>
-                <th>{{ tr('Per aksje') }}</th>
-                <th>{{ tr('Brutto USD') }}</th>
-                <th>USD/NOK</th>
-                <th>{{ tr('Brutto NOK') }}</th>
-                <th>{{ tr('Trekk USD¹') }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="d in r.payouts" :key="d.ex">
-                <td>{{ date(d.ex) }}</td>
-                <td>{{ date(d.pay) }}</td>
-                <td>{{ d.n }}</td>
-                <td>{{ money(d.usd) }}</td>
-                <td>{{ fmt(d.dollars) }}</td>
-                <td>
-                  {{ fmt(d.fx?.rate, 4) }}<small v-if="d.fx?.date !== d.pay">{{ date(d.fx?.date) }}</small>
-                </td>
-                <td>{{ fmt(d.gross) }}</td>
-                <td>
-                  {{ fmt(deductionsByDay.get(d.pay)?.usd)
-                  }}<small v-if="deductionsByDay.get(d.pay)?.temp">{{ tr('Kun i økten') }}</small>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="line">
-            <span>{{ tr('Brutto utbytte') }}</span><strong>{{ kr(r.gross, 2) }}</strong>
-          </div>
-          <small>{{
-            tr('¹ Anslått kildeskatt ut fra utbetalende bank og V2A. Kontroller mot banken.')
-          }}</small>
-        </div>
-        <p v-else>{{ tr('Ingen registrerte utbetalinger for denne beholdningen i') }} {{ r.y }}.</p>
       </div>
       <div class="card" v-if="reportChanges.length">
         <h3>{{ tr('Midlertidige verdier i økten') }}</h3>
