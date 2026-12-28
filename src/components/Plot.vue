@@ -2,6 +2,7 @@
 import { tr } from '../lib/i18n'
 import { ref, computed, useId, watch } from 'vue'
 import { fmt } from '../lib/model'
+import { scaleStep } from '../lib/chart'
 const props = defineProps<{
   points: { label: string; short?: string; v: number }[]
   suffix?: string
@@ -15,16 +16,9 @@ watch(
   () => (focus.value = undefined),
 )
 const length = computed(() => props.points.length)
-// Keep the three vertical intervals equal even for small portfolios.
-const step = computed(() => {
-  const peak = Math.max(0, ...props.points.map((p) => p.v))
-  if (!peak) return 1
-  const target = (peak * 1.03) / 3
-  const magnitude = 10 ** Math.floor(Math.log10(target))
-  const unit =
-    [1, 1.2, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6, 7, 8, 9, 10].find((m) => m * magnitude >= target) ?? 10
-  return props.suffix === tr('aksjer') ? Math.ceil(unit * magnitude) : unit * magnitude
-})
+const step = computed(() =>
+  scaleStep(Math.max(0, ...props.points.map((p) => p.v)), props.suffix === tr('aksjer')),
+)
 const max = computed(() => step.value * 3)
 const x = (i: number) =>
   length.value === 1 ? 50 : props.bars ? ((i + 0.5) * 100) / length.value : (100 * i) / (length.value - 1)

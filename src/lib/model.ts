@@ -3,6 +3,7 @@ import { remaining } from './inventory'
 import { z } from 'zod'
 import Decimal from 'decimal.js'
 import stocks from '../../data/acn.json'
+import history from '../../data/acn-history.json'
 import usd from '../../data/usd.json'
 import dividends from '../../data/utbytter.json'
 import rates from '../../data/renter.json'
@@ -184,12 +185,13 @@ type Numbers = Record<string, number>
 export type Data = {
   espp: Prices
   end: Prices
+  history: Numbers
   latest: Price
   fx: Numbers
   rates: Numbers
   div: Distribution[]
 }
-export const base: Data = { ...stocks, fx: usd, rates, div: dividends }
+export const base: Data = { ...stocks, history, fx: usd, rates, div: dividends }
 export const lastFX = Object.keys(base.fx).at(-1)!
 export type Patch = {
   kind: 'espp' | 'end' | 'fx' | 'rates' | 'div'
@@ -214,6 +216,7 @@ export function patched(changes: Patch[]): Data {
         x.espp[c.key] = { ...x.espp[c.key], date: x.espp[c.key]?.date ?? c.key, fmv: c.value }
         break
       case 'end':
+        if (x.end[c.key]) x.history[x.end[c.key].date] = c.value
         x.end[c.key] = { date: end(+c.key), close: c.value }
         break
       case 'div':

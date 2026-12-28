@@ -7,6 +7,7 @@ import type { Choice } from '../lib/inventory'
 import { lastKnownTaxYear, shareRate } from '../lib/estimates'
 import { saleScenario } from '../lib/scenarios'
 import Allocation from './Allocation.vue'
+import SaleLots from './SaleLots.vue'
 const held = computed(() => current.value?.n ?? 0)
 const quote = data.value.latest
 const qty = ref(String(Math.min(held.value, 10))),
@@ -81,6 +82,7 @@ const results = computed(() => {
     return []
   }
 })
+const selling = computed(() => new Map(results.value[0]?.lines.map((l) => [l.buy.id, l.n])))
 </script>
 <template>
   <section class="stack">
@@ -227,7 +229,13 @@ const results = computed(() => {
           }}
           {{ lastKnownTaxYear }}.</small
         >
-      </template></template
-    >
+      </template>
+      <SaleLots
+        v-if="!compare && amount(usd) && amount(fx)"
+        :price="amount(usd)!"
+        :fx="amount(fx)!"
+        :selling="selling"
+      />
+    </template>
   </section>
 </template>

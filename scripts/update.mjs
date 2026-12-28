@@ -12,7 +12,7 @@ const iso = (t) => new Date(t * 1000).toISOString().slice(0, 10)
 const fetchText = async (url) => {
   const r = await fetch(url, {
     signal: AbortSignal.timeout(30000),
-    headers: { 'User-Agent': 'ACN-Skatt/1.0 (historical data, weekly)' },
+    headers: { 'User-Agent': 'ACN-Skatt/1.0 (historical data, weekdays)' },
   })
   if (!r.ok) throw Error(r.status + ' ' + new URL(url).hostname)
   return r.text()
@@ -72,7 +72,7 @@ async function rates(x) {
   )
   x.renter[y] = r
 }
-async function stock({ acn: prices }) {
+async function stock({ acn: prices, 'acn-history': history }) {
   const extra = Math.min(
     Number(Object.keys(prices.end).at(-1)),
     Number(Object.keys(prices.espp).sort().at(-1).slice(0, 4)),
@@ -111,6 +111,18 @@ async function stock({ acn: prices }) {
       if (!prices.espp[d] && d <= last) prices.espp[d] = previous(d)
   }
   if (last > prices.latest.date) prices.latest = { date: last, close: p[last].close }
+  const known = Object.keys(history).at(-1)
+  const deviations = []
+  for (const d of days) {
+    const { close } = p[d]
+    if (d > known) history[d] = close
+    // A share split rewrites the source's entire history. Keep all old data until it is reviewed.
+    else if (history[d] && Math.abs(history[d] / close - 1) > 0.01) deviations.push(d)
+  }
+  requireData(
+    !deviations.length,
+    'Kontroller tidligere ACN-kurser manuelt. ' + deviations.length + ' avvik fra ' + deviations[0],
+  )
 }
 async function payouts(x) {
   const [ir, calendar] = await Promise.all([

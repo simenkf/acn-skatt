@@ -27,7 +27,9 @@ import {
 import { D, date, exchange, fmt, kr, money, nowYear, sorted, types } from '../lib/model'
 import { returnEstimate, esppSummary } from '../lib/engine'
 import { afterTax, taxTotals } from '../lib/estimates'
+import { timeline, yearsBefore } from '../lib/timeline'
 import Plot from './Plot.vue'
+import Timeline from './Timeline.vue'
 import Help from './Help.vue'
 import QuoteDates from './QuoteDates.vue'
 import Returns from './Returns.vue'
@@ -43,7 +45,29 @@ const missing = computed(() =>
     ),
   ),
 )
-const chart = ref<'qty' | 'nok' | 'usd'>('qty')
+const chart = ref<'qty' | 'nok' | 'usd'>('nok')
+const simple = ref(false)
+try {
+  simple.value = localStorage.getItem('acn-chart') === 'simple'
+} catch {}
+function setSimple(value: boolean) {
+  simple.value = value
+  try {
+    localStorage.setItem('acn-chart', value ? 'simple' : 'detailed')
+  } catch {}
+}
+const years = ref(0)
+const periods = computed(() => {
+  const first = sorted(book.value.trades)[0]?.day
+  return [
+    { n: 1, label: tr('1 år') },
+    { n: 5, label: tr('5 år') },
+    { n: 0, label: tr('Alt') },
+  ].filter((p) => !p.n || first < yearsBefore(latest.value.date, p.n))
+})
+const history = computed(() =>
+  timeline(book.value, data.value, periods.value.some((p) => p.n === years.value) ? years.value : 0),
+)
 const unit = computed(() => (fx.value ? D(latest.value.close).mul(fx.value.rate) : null))
 const hasSales = computed(() => book.value.trades.some((t) => t.kind === 'sale'))
 const latest = computed(() => data.value.latest)
@@ -133,8 +157,48 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
             </button>
           </div>
         </div>
-        <small>{{ tr('Ved årsslutt og hittil i år') }}</small>
+        <div class="between wrap chart-choice">
+          <small v-if="simple">{{ tr('Ved årsslutt og hittil i år') }}</small>
+          <div v-else-if="periods.length > 1" class="segment" role="group" :aria-label="tr('Periode')">
+            <button
+              v-for="p in periods"
+              :key="p.n"
+              :aria-pressed="years === p.n"
+              :class="{ active: years === p.n }"
+              @click="years = p.n"
+            >
+              {{ p.label }}
+            </button>
+          </div>
+          <small v-else>{{ tr('Siden første kjøp') }}</small>
+          <div class="segment" role="group" :aria-label="tr('Graftype')">
+            <button :aria-pressed="simple" :class="{ active: simple }" @click="setSimple(true)">
+              {{ tr('Enkel') }}</button><button
+              :aria-pressed="!simple"
+              :class="{ active: !simple }"
+              @click="setSimple(false)"
+            >
+              {{ tr('Detaljert') }}
+            </button>
+          </div>
+        </div>
+        <template v-if="!simple">
+          <Timeline :points="history.points" :interval="history.interval" :unit="chart" />
+          <small v-if="chart !== 'qty'"
+            >{{
+              tr(
+                'Den stiplede linjen er det du betalte for aksjene du eide på hvert tidspunkt. Utbytte og skatt er ikke med.',
+              )
+            }}
+            {{
+              book.trades.some((t) => t.kind === 'rsu')
+                ? tr('RSU regnes som mottatt uten kontantutlegg.')
+                : ''
+            }}</small
+          >
+        </template>
         <Plot
+          v-else
           :points="points"
           :suffix="chart === 'qty' ? tr('aksjer') : chart === 'usd' ? 'USD' : tr('kr')"
         />
@@ -142,8 +206,20 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
       <div class="card callout">
         <div class="eyebrow"><FileText />{{ tr('Inntektsår') }} {{ report.y }}</div>
         <h2>{{ tr('Skattemelding') }}</h2>
-        <small>{{ tr('Skjerming brukt på utbytte') }} <Help name="carry" /></small>
-        <strong>{{ kr(report.used) }}</strong>
+        <dl>
+          <div>
+            <dt>{{ report.y === nowYear ? tr('Aksjer hittil i år') : tr('Aksjer ved årsslutt') }}</dt>
+            <dd>{{ fmt(report.n, 0) }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('Formuesverdi ved årsslutt') }}</dt>
+            <dd>{{ kr(report.value) }}</dd>
+          </div>
+          <div>
+            <dt>{{ tr('Skjerming brukt på utbytte') }} <Help name="carry" /></dt>
+            <dd>{{ kr(report.used) }}</dd>
+          </div>
+        </dl>
         <p>
           {{
             report.complete

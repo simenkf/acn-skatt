@@ -488,6 +488,13 @@ export async function save(
     if (snapshot !== portfolio.value && dirty.value && handle && activeSave.value) void autoSave()
   }
 }
+export function quickSave() {
+  if (busy.value || modal.value || touring.value) return
+  if (isDemo.value) toast(tr('Du ser eksempeltall. Endringer lagres ikke.'))
+  else if (!canWriteCurrent.value) modal.value = 'save'
+  // A downloaded copy clears dirty without updating the selected file, so always write.
+  else void save(undefined, 'current', activeSave.value)
+}
 // Dates are fixed when the page loads, so every calculation uses the same day.
 export const newDay = ref(false)
 const checkDay = () => (newDay.value = osloDay() !== today)

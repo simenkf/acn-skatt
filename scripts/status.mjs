@@ -35,7 +35,7 @@ export function record(status, key, oldData, data, today, error, manual = false)
         latest,
       }
   if (entries.length) status.history.unshift({ day: today, source: key, entries, manual })
-  status.history = status.history.slice(0, 40)
+  status.history = status.history.slice(0, 100)
   return {
     key,
     latest,

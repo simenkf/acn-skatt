@@ -4,7 +4,7 @@ Hei! Dette er en app som gjør alle utregninger for accenture-aksjer knyttet til
 
 Appen er en webapp som kjører lokalt i neddleseren din. Ingen data sendes noe sted. Appen er skreddersydd for ESPP-aksjer i Accenture, men du kan også orkestrere eventuelle andre Accenture-aksjer du har kjøpt (som reinvestert utbytte).
 
-Appen er deloyed til [acnskatt.app](https://acnskatt.app). Den blir mandager og fredager oppdatert med nye aksjekurser, valutakurser og andre felles data. Om du ønsker kjøre appen lokalt i stedet (fordi du ikke stoler på ingen data blir sendt) kan du spinne opp appen lokalt eller produsere `Acn-Skatt.html`-artifaktet og åpne i en nettleser.
+Appen er deloyed til [acnskatt.app](https://acnskatt.app). Den blir oppdatert tirsdag til lørdag med nye aksjekurser, valutakurser og andre felles data. Om du ønsker kjøre appen lokalt i stedet (fordi du ikke stoler på ingen data blir sendt) kan du spinne opp appen lokalt eller produsere `Acn-Skatt.html`-artifaktet og åpne i en nettleser.
 
 ## Hvordan fungerer det?
 
@@ -40,15 +40,17 @@ Importen foregår lokalt og leser også skjulte rader. Lagrede celleverdier bruk
 
 ## Funksjoner i 1.0.0
 
-- Klikk på versjonen på startsiden eller nederst på hver side for å lese endringsloggen. Bytt språk med **EN** eller **NO**. Nettleseren husker språk og tema hvis lokal lagring er tilgjengelig. Filen har samme format på begge språk.
+- Klikk på versjonen på startsiden eller nederst på hver side for å lese endringsloggen. Bytt språk med **EN** eller **NO**. Nettleseren husker språk, tema og graftype hvis lokal lagring er tilgjengelig. Filen har samme format på begge språk.
 - Slipp en JSON-fil på **Fortsett der du slapp** for å åpne en kopi. Nye nedlastinger får norsk dato og klokkeslett i filnavnet. Ved direkte oppdatering beholder filen navnet. Du kan angre og gjøre om opptil 30 endringer i den åpne porteføljen. En hel import teller som én endring. Angring oppdaterer også filen ved autolagring. Historikken slettes ved filbytte.
 - **Transaksjoner → Lim inn kjøp** leser dato og antall per linje. Bruk for eksempel `01.05.2024 10`. Se etter mistenkelige verdier og mulige duplikater før du bekrefter. Manglende ESPP-runder mellom første og siste kjøp vises sammen med et eget forslag om siste runde. Trykk på **Deltok ikke** ved en kjent pause.
 - Et bankvarsel gjelder første negative beholdning på en handelsdato. Det kan skyldes en glemt flytting. Bare banker med positiv saldo telles som aktive. Klikk på kjøpsdatoen under **Transaksjoner** eller **Skjerming** for å følge ett kjøp år for år. Du kan veksle mellom beløp per aksje og totalt per rad.
 - **Vis beregning** åpner grunnlaget for utvalgte kort. På oversikten finner du knappen ved **Anslått ESPP-rabatt**. Velg **Flere detaljer** på skjermingskortet for å gå til **Skjerming**. Velg et beløp og åpne et kjøp eller en utbetaling for å se satsene, kildene og hva som er beregnet.
 - **Skattemelding** tilbyr én side med nøkkeltall eller detaljert utskrift. Begge viser versjon, dato for fellesdata og eventuelle midlertidige valg. Bruk A4 med normal skalering.
 - **Utbytte** viser kommende kunngjort betaling separat fra mottatte beløp. **Kildeskatt → Legg til V2A** lar deg velge bank, startdato og en eventuell annen sluttdato. Velg **Annen bank …** for å skrive inn et eget navn. Banken kan også velges når du registrerer kjøp. Velg 7, 14, 30, 60, 90 eller 180 dager og trykk **Påminnelse om fornyelse** ved perioden. Åpne `.ics`-filen i kalenderen din for å legge til påminnelsen. Har valgt påminnelsesdato passert, brukes dagens dato. En påminnelse vises i appen det siste året før utløp.
+- **Hurtigtaster:** `⌘S` lagrer, `⌘Z` angrer og `⇧⌘Z` gjør om på Mac. På andre maskiner bruker du `Ctrl+S`, `Ctrl+Z` og `Ctrl+Y`. Hold pekeren over knappene for å se dem. Har du allerede valgt en fil appen kan skrive til, lagres den direkte. Ellers åpnes lagringsdialogen. I tekstfelt gjelder nettleserens vanlige angring.
+- **Oversikt → Beholdning over tid** åpnes med en detaljert graf. Den viser markedsverdien sammen med det du betalte for aksjene du eide på hvert tidspunkt. Velg 1 år, 5 år eller alt. Grafen bruker daglige, ukentlige eller månedlige kurser etter hvor lang perioden er. Punktene markerer kjøp og salg. Ved salg fjernes det du betalte for de solgte aksjene etter FIFU. For ESPP brukes 15 % rabatt der betalt pris mangler, og RSU regnes uten kontantutlegg. Utbytte og skatt er ikke med. Velg **Enkel** for ett punkt per årsslutt. Nettleseren husker valget.
 - Under **Oversikt** kan du åpne en forklaring av avkastningen og en oppsummering av endringen siden nyttår. Aksjekursbidraget måles med kjøpsdagens valuta. Valutabidraget inkluderer samspillet mellom kursene. Verdien av RSU ved mottak, rabatt, gebyrer og brutto utbytte vises separat når de inngår i resultatet.
-- **Simuler salg** regner på en kopi av porteføljen. Sammenlign et salg før og etter nyttår med lik pris, valutakurs og kurtasje. Du velger datoer, antatt skjermingsrente og om annonserte fremtidige utbytter skal med. Ukjente utbytter er utelatt. Utbytter med passert ex-dato tas med. Sammenligningen gjelder selve salget, med antatt full utnyttelse av eventuelt tapsfradrag. Den inkluderer ingen skatt på utbytte, fremtidige kjøp eller kontroll av børsdager.
+- **Simuler salg** regner på en kopi av porteføljen. Sammenlign et salg før og etter nyttår med lik pris, valutakurs og kurtasje. Du velger datoer, antatt skjermingsrente og om annonserte fremtidige utbytter skal med. Ukjente utbytter er utelatt. Utbytter med passert ex-dato tas med. Sammenligningen gjelder selve salget, med antatt full utnyttelse av eventuelt tapsfradrag. Den inkluderer ingen skatt på utbytte, fremtidige kjøp eller kontroll av børsdager. Ved **Salg nå** viser **Gevinst og tap per kjøp** hvordan den valgte prisen slår ut for hvert kjøp du eier, både mot det du betalte og for skatten. Under den laveste kursgrensen gir kjøpet tap. Over den høyeste gir det skatt. Mellom dem dekker ubrukt skjerming gevinsten.
 
 ## Kjør fra kildekoden
 
@@ -80,12 +82,12 @@ npm run preview
 | ------------------------------- | ---------------------------------------------------------------------------- |
 | Push til `main`                 | Bygger, tester og publiserer med fellesdataene i repoet.                     |
 | Pull request                    | Bygger og tester endringene uten å publisere.                                |
-| Tirsdag og fredag kl. 05.27 UTC | Forsøker å oppdatere fellesdata, validerer og bygger fra den nye revisjonen. |
+| Tirsdag til lørdag kl. 05.27 UTC | Forsøker å oppdatere fellesdata, validerer og bygger fra den nye revisjonen. |
 | Manuell kjøring på `main`       | Du velger om fellesdata skal oppdateres før bygging.                         |
 
 `build` bruker Node.js fra `.nvmrc` og `npm ci`. Kommandoen `npm run check` kontrollerer formatering og fellesdata, kjører enhetstester og typesjekk og bygger begge utgaver. Deretter kjører Playwright nettlesertestene i Chromium. `deploy` publiserer innholdet i `dist/`. Du finner også HTML-filen i **Artifacts → ACN-Skatt-offline** i den aktuelle kjøringen. GitHub mottar ingen porteføljefiler fra appen.
 
-Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den installerer ingen npm-pakker. Jobben lagrer endringer i `data/acn.json`, `data/usd.json`, `data/renter.json`, `data/utbytter.json` og `data/status.json`. Du trenger ingen egne API-nøkler for denne arbeidsflyten. Kjør `git pull --ff-only` før du starter lokale endringer, siden oppdateringene kan ha lagt til nye commits. Hvis reglene for `main` blokkerer direkte skriving, kan du kjøre `npm run data:update` lokalt og sende endringene i `data/` i en pull request. GitHub [kan deaktivere planlagte kjøringer](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) etter 60 dager uten aktivitet i et offentlig repo.
+Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den installerer ingen npm-pakker. Jobben lagrer endringer i `data/acn.json`, `data/acn-history.json`, `data/usd.json`, `data/renter.json`, `data/utbytter.json` og `data/status.json`. Du trenger ingen egne API-nøkler for denne arbeidsflyten. Kjør `git pull --ff-only` før du starter lokale endringer, siden oppdateringene kan ha lagt til nye commits. Kjøringene følger dagen etter hver amerikanske handelsdag, fordi skriptet hopper over kurser fra inneværende dato. Lørdagens kjøring henter dermed fredagens sluttkurs. Hvis reglene for `main` blokkerer direkte skriving, kan du kjøre `npm run data:update` lokalt og sende endringene i `data/` i en pull request. GitHub [kan deaktivere planlagte kjøringer](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) etter 60 dager uten aktivitet i et offentlig repo.
 
 ### Vedlikehold og varsler
 
@@ -124,7 +126,7 @@ Appen bruker beholdningen rett før ex-dagen. Utbetalingsdatoen bestemmer valuta
 
 ## Slik leser du oversikten
 
-- **Beholdning** viser antall, NOK eller USD ved årsslutt og siste kjente verdi i år. Aksjekurs og valutakurs står ved markedsverdien. Hold pekeren over spørsmålstegnet eller trykk på det for å se datoene.
+- **Beholdning** viser antall, NOK eller USD over tid og siste kjente verdi. Den enkle grafen viser årsslutt og hittil i år. Aksjekurs og valutakurs står ved markedsverdien. Hold pekeren over spørsmålstegnet eller trykk på det for å se datoene.
 - **Utbytte** viser brutto utbytte for hele eierperioden. Selskapets graf summerer utbetalinger per aksje per kalenderår fra 2005. Bytt til «Per utbetaling» for enkeltbeløp. Årsvalget på denne siden filtrerer bare tabellen. På «Kildeskatt» gjelder årsvalget både summer og tabell.
 - **Før skatt uten ESPP-rabatt** viser hva du ville sittet igjen med om du hadde betalt full markedspris for ESPP-aksjene da du kjøpte dem. Markedsverdi i dag, tidligere salg etter kostnader og brutto utbytte inngår. Andre typer kjøp er uendret.
 - **Før skatt med ESPP-rabatt** tar med rabatten én gang. Vi bruker registrert betaling der den finnes, ellers 15 % rabatt. Gebyrene er de samme i begge sammenligningene. RSU antas mottatt uten kontantutlegg. Ved manglende markedspris utelates sammenligningen. For porteføljer uten ESPP vises ett beløp før skatt.
@@ -143,6 +145,8 @@ Les mer hos [Skatteetaten om aksjonærmodellen](https://www.skatteetaten.no/pers
 | `src/lib/model.ts`                                 | Datoer, validering, kursoppslag og midlertidige endringer          |
 | `src/lib/inventory.ts`                             | Bankhistorikk og fordeling ved salg                                |
 | `src/lib/scenarios.ts` og `src/lib/performance.ts` | Salgssimulering, avkastning og årsoppsummering                     |
+| `src/lib/timeline.ts`                              | Markedsverdi og betalt beløp over tid                               |
+| `src/lib/shortcuts.ts`                             | Hurtigtaster                                                       |
 | `src/lib/i18n.ts` og `src/locales/en.json`         | Språkvalg og engelske oversettelser, med norske tekster som nøkler |
 | `scripts/status.mjs` og `scripts/manual.mjs`       | Endringslogg for fellesdata og jobbsammendrag                      |
 | `src/lib/excel.ts`                                 | Lokal lesing av XLSX, CSV og innlimte kjøp                         |

@@ -1,4 +1,4 @@
-// Record reviewed corrections before committing the four shared data files.
+// Record reviewed corrections before committing the shared data files.
 import { execFileSync } from 'node:child_process'
 import { writeFileSync, renameSync } from 'node:fs'
 import { check, names, read } from './check.mjs'

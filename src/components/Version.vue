@@ -8,7 +8,7 @@ import { Download, HardDrive } from '@lucide/vue'
 const features = [
   [
     'Åpne og lagre',
-    'Åpne eller slipp en JSON-fil, start tomt eller prøv demoen. Sammenlign ugyldige filer med et eksempel. Lagre manuelt, med valgfritt passord, lokalt utkast eller autolagring der det støttes. Angre og gjør om endringer.',
+    'Åpne eller slipp en JSON-fil, start tomt eller prøv demoen. Sammenlign ugyldige filer med et eksempel. Lagre manuelt, med valgfritt passord, lokalt utkast eller autolagring der det støttes. Angre og gjør om endringer. Hold pekeren over knappene for å se hurtigtastene.',
   ],
   [
     'Import og registrering',
@@ -20,7 +20,7 @@ const features = [
   ],
   [
     'Beholdning og avkastning',
-    'Se antall aksjer og verdi i NOK eller USD over tid, årets endringer og bidrag fra kurs, valuta, rabatt, utbytte, gebyrer og tildelinger. Se anslag før og etter skatt.',
+    'Se antall aksjer og verdi i NOK eller USD over tid. Den detaljerte grafen sammenligner markedsverdien med det du betalte. Se årets endringer, bidrag fra kurs, valuta, rabatt, utbytte, gebyrer og tildelinger, og anslag før og etter skatt.',
   ],
   [
     'Skattemelding og skjerming',
@@ -32,7 +32,7 @@ const features = [
   ],
   [
     'Simulering av salg',
-    'Prøv et helt eller delvis salg. Sammenlign oppgjør, skatt og skjerming før og etter årsskiftet uten å endre porteføljen.',
+    'Prøv et helt eller delvis salg uten å endre porteføljen. Se gevinst, tap og kursgrenser for hvert kjøp, og sammenlign oppgjør, skatt og skjerming før og etter årsskiftet.',
   ],
   [
     'Kurser og datakilder',
