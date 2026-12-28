@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { base, blank, D, nowYear, validate, type Trade } from '../src/lib/model'
+import { base, blank, D, nowYear, today, validate, type Trade } from '../src/lib/model'
 import { bankHistory, remaining } from '../src/lib/inventory'
 import { calculate, returnEstimate } from '../src/lib/engine'
 import { attribution, yearChange } from '../src/lib/performance'
@@ -211,6 +211,20 @@ describe('Simulering og oversikt', () => {
       div: [],
     })
     expect(old.fx && old.stock && old.dividends).toBe(true)
+  })
+  it('ser bort fra fremtidige utbytter ved varsling om manglende utbetalinger', () => {
+    const day = (offset: number) =>
+      new Date(Date.parse(today) + offset * 86400000).toISOString().slice(0, 10)
+    const payout = (offset: number) => ({
+      declared: day(offset - 40),
+      ex: day(offset - 20),
+      pay: day(offset),
+      usd: 1,
+    })
+    const old = payout(-111)
+    const announced = payout(10)
+    expect(stale({ ...base, div: [old, announced] }).dividends).toBe(true)
+    expect(stale({ ...base, div: [old, payout(-1), announced] }).dividends).toBe(false)
   })
   it('oversetter begreper, beholder ukjent tekst og bruker norsk som standard', () => {
     expect(tr('Skjermingsfradrag')).toBe('Skjermingsfradrag')
