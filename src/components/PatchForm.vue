@@ -51,9 +51,7 @@ function save() {
       pay.value < key ||
       year(pay.value) !== year(key)
     ) {
-      error.value = tr(
-        'Kontroller datoene. Ex-dato og betalingsdato må være i samme kalenderår i denne versjonen.',
-      )
+      error.value = tr('Kontroller datoene. Ex-dato og utbetalingsdato må være i samme kalenderår.')
       return
     }
     if (
@@ -109,7 +107,7 @@ function save() {
             required
         /></label>
         <label v-if="kind === 'div'"
-          >{{ tr('Betalingsdato') }}<input type="date" v-model="pay" required :max="end(nowYear + 1)"
+          >{{ tr('Utbetalingsdato') }}<input type="date" v-model="pay" required :max="end(nowYear + 1)"
         /></label>
       </template>
       <label

@@ -12,7 +12,7 @@ const mode = ref<ExampleMode>(
   props.positions?.simple == null && props.positions?.full != null ? 'full' : 'simple',
 )
 const modes = ['simple', 'full'] as const
-const label = (m: ExampleMode) => (m === 'simple' ? tr('Enkelt') : tr('Fullstendig'))
+const label = (m: ExampleMode) => (m === 'simple' ? tr('Enkel') : tr('Sammensatt'))
 const shortcuts = [
   {
     name: 'Vanlig salg',
@@ -43,7 +43,7 @@ function select(m: ExampleMode) {
 function save() {
   download(
     sample.value,
-    mode.value === 'simple' ? 'ACN-eksempel-enkelt.json' : 'ACN-eksempel-fullstendig.json',
+    mode.value === 'simple' ? 'ACN-eksempel-enkel.json' : 'ACN-eksempel-sammensatt.json',
   )
 }
 </script>

@@ -265,22 +265,8 @@ export function market(p?: Price) {
 }
 // The plan gives a 15 % discount when the price paid is not registered.
 export const esppPrice = (quote: number) => D(quote).times('0.85')
-export function demo(): Book {
-  const b = blank()
-  for (let y = 2018; y <= 2025; y++) {
-    for (const m of ['05', '11'])
-      b.trades.push({
-        id: key(),
-        day: y + '-' + m + '-01',
-        bank: 'UBS',
-        kind: 'espp',
-        qty: 5 + ((y * 3 + Number(m)) % 8),
-      })
-  }
-  b.trades.push(
-    { id: key(), kind: 'buy', day: '2023-03-08', qty: 10, bank: 'Nordnet', price: 264, fee: 5 },
-    { id: key(), kind: 'sale', day: '2025-06-05', qty: 14, bank: 'UBS', price: 317, fee: 8 },
-  )
-  b.certificates = [{ from: '2023-01-10', bank: 'UBS' }]
-  return b
+export function cashPrice(t: Trade, data: Data) {
+  if (t.price) return D(t.price)
+  const quote = t.kind === 'espp' ? market(data.espp[t.day]) : undefined
+  return quote ? esppPrice(quote) : null
 }

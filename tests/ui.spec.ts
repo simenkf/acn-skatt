@@ -62,7 +62,7 @@ test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async 
     if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('773 aksjer')
     if (target === '.callout') {
       await expect(page.locator('.acn-tour')).toContainText('Se skattemelding')
-      await expect(page.locator('.acn-tour')).toContainText('tidligere inntektsår')
+      await expect(page.locator('.acn-tour')).toContainText('det valgte inntektsåret')
       await expect(button(page, 'Se skattemelding')).toBeInViewport({ ratio: 1 })
     }
     if (target === 'header .mobile') {

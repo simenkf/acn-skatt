@@ -25,7 +25,7 @@ function value(line: Line, k: (typeof columns)[number]) {
         <b>{{ date(buy.day) }} · {{ types[buy.kind] }} · {{ buy.qty }} {{ tr('aksjer') }}</b>
         <small>{{ tr('Bank ved kjøp') }} · {{ buy.bank }}</small>
       </div>
-      <div class="segment">
+      <div class="segment" role="group" :aria-label="tr('Vis beløp')">
         <button :class="{ active: !perShare }" :aria-pressed="!perShare" @click="perShare = false">
           {{ tr('Hele raden') }}
         </button>

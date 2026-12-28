@@ -19,8 +19,9 @@ import {
   selected,
   inventory,
 } from '../state'
-import { D, date, fmt, kr, labels, money, nowYear, today } from '../lib/model'
-import { appliedShield, total } from '../lib/engine'
+import { date, fmt, kr, labels, money, nowYear, today } from '../lib/model'
+import { total } from '../lib/engine'
+import { reportFields } from '../lib/reportFields'
 import Help from './Help.vue'
 import Dialog from './Dialog.vue'
 import Plot from './Plot.vue'
@@ -44,60 +45,7 @@ const banks = computed(() => {
   return [...names]
 })
 const usd = ref(false)
-const fields = computed(() => {
-  const a = r.value!
-  const wealth = !a.n ? D(0) : a.close ? D(a.close).mul(a.n) : null
-  // Apply the taxable share of gross dividends to the actual USD payouts.
-  const dividend = a.net?.isZero()
-    ? D(0)
-    : a.net && a.gross?.gt(0)
-      ? a.payouts
-          .reduce((sum, p) => sum.plus(p.dollars), D(0))
-          .mul(a.net)
-          .div(a.gross)
-      : null
-  return [
-    [
-      tr('Antall aksjer per 31. desember i inntektsåret'),
-      a.n,
-      tr('Tell alle ordinære depoter. Har du solgt alt, fører du 0.'),
-    ],
-    [
-      tr('Formue'),
-      usd.value ? wealth : a.value,
-      tr('Markedsverdi før eventuell verdsettingsrabatt'),
-      usd.value,
-    ],
-    [
-      tr('Skattepliktig utbytte'),
-      usd.value ? dividend : a.net,
-      tr('Brutto utbytte minus skjerming, før kildeskatt. Før 0 hvis skjermingen dekker alt.'),
-      usd.value,
-      usd.value && a.net?.gt(0) && a.used?.gt(0),
-    ],
-    ...(sold.value.length
-      ? ([
-          [
-            tr('Skattepliktig gevinst'),
-            a.gain,
-            tr('Gevinst etter skjerming. Før summen av gevinstene, ikke salgssummen.'),
-          ],
-          [
-            tr('Fradragsberettiget tap'),
-            a.loss,
-            tr('Før summen av tapene uten minustegn. Ikke trekk tap fra gevinst selv.'),
-          ],
-        ] as const)
-      : []),
-    [
-      tr('Anvendt skjerming'),
-      appliedShield(a),
-      tr(
-        'Brukt på utbytte og gevinst til sammen. Beløpet er allerede trukket fra. Ikke ta med ubrukt skjerming.',
-      ),
-    ],
-  ] as const
-})
+const fields = computed(() => reportFields(r.value!, usd.value))
 const shield = computed(() => {
   const a = r.value!
   return [
@@ -292,9 +240,13 @@ async function copy(n: string, label: string) {
             )
           }}
         </p>
-        <div class="reportrow" v-for="[name, v, desc, dollars, estimate] in fields" :key="name">
+        <div
+          class="reportrow"
+          v-for="{ name, value: v, description, dollars, estimate } in fields"
+          :key="name"
+        >
           <div>
-            {{ name }}<small>{{ desc }}</small>
+            {{ name }}<small>{{ description }}</small>
           </div>
           <strong
             >{{ estimate ? '≈ ' : ''

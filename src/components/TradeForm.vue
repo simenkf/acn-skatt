@@ -316,7 +316,9 @@ function remove() {
               }}<input
                 v-model="price"
                 inputmode="decimal"
-                :placeholder="marketPrice ? tr('Anslag ') + fmt(esppPrice(marketPrice)) : tr('Valgfritt')"
+                :placeholder="
+                  marketPrice ? tr('Anslag ') + fmt(esppPrice(marketPrice), 4, 2) : tr('Valgfritt')
+                "
               /><small>{{
                 tr('Brukes til å beregne rabatt og avkastning. Skjermingen er uendret.')
               }}</small></label

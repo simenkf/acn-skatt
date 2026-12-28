@@ -121,8 +121,14 @@ const gaps = computed(() => [
       </div>
     </div>
     <div class="card">
-      <div class="tabs">
-        <button v-for="(v, k) in tabs" :key="k" :class="{ active: tab === k }" @click="tab = k">
+      <div class="tabs" role="group" :aria-label="tr('Kurser og satser')">
+        <button
+          v-for="(v, k) in tabs"
+          :key="k"
+          :aria-pressed="tab === k"
+          :class="{ active: tab === k }"
+          @click="tab = k"
+        >
           {{ v }}
         </button>
       </div>

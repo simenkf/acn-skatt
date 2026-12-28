@@ -26,6 +26,7 @@ export const age = (d: string) => (Date.parse(today) - Date.parse(d)) / 86400000
 export function stale(data: Data) {
   const lastPay = data.div
     .map((d) => d.pay)
+    .filter((day) => day <= today)
     .sort()
     .at(-1)
   return {

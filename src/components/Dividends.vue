@@ -52,7 +52,7 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
     <div class="card">
       <h2>{{ tr('Utbytte per aksje') }}</h2>
       <small>{{ tr('Accenture · USD fra') }} {{ paid[0]?.pay.slice(0, 4) }} {{ tr('til i dag') }}</small>
-      <div class="segment">
+      <div class="segment" role="group" :aria-label="tr('Utbytte per aksje')">
         <button :aria-pressed="!perPayment" :class="{ active: !perPayment }" @click="perPayment = false">
           {{ tr('Per år') }}</button><button
           :aria-pressed="perPayment"

@@ -9,11 +9,9 @@ const id = useId()
 onMounted(() => dialog.value?.showModal())
 onBeforeUnmount(() => dialog.value?.close())
 function click(e: MouseEvent) {
-  const r = dialog.value!.getBoundingClientRect()
-  if (
-    e.target === dialog.value &&
-    (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
-  )
+  if (!dialog.value || e.target !== dialog.value) return
+  const r = dialog.value.getBoundingClientRect()
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
     emit('dismiss')
 }
 </script>

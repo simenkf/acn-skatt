@@ -3,14 +3,13 @@ import { tr } from '../lib/i18n'
 import { computed, ref } from 'vue'
 import type Decimal from 'decimal.js'
 import { book, data, viewLot } from '../state'
-import { date, fmt, kr, types } from '../lib/model'
+import { date, fmt, kr, money, types } from '../lib/model'
 import { saleByLot } from '../lib/scenarios'
 const props = defineProps<{ price: number; fx: number; selling: Map<string, number> }>()
 const rows = computed(() => saleByLot(book.value, data.value, props.price, props.fx))
 const perShare = ref(false)
 const show = (v: Decimal | null, n: number) => (perShare.value ? kr(v?.div(n), 2) : kr(v))
 const signed = (v: Decimal | null, n: number) => (v?.gt(0) ? '+ ' : '') + show(v, n)
-const usd = (v: Decimal) => '$' + fmt(v)
 const count = (status: string) =>
   rows.value?.filter((r) => r.status === status).reduce((sum, r) => sum + r.n, 0) ?? 0
 const outcomes = computed(() => [
@@ -23,7 +22,7 @@ const outcomes = computed(() => [
   <div v-if="rows" class="card stack sale-lots">
     <div class="between wrap">
       <h2>{{ tr('Gevinst og tap per kjøp') }}</h2>
-      <div class="segment">
+      <div class="segment" role="group" :aria-label="tr('Vis beløp')">
         <button :class="{ active: !perShare }" :aria-pressed="!perShare" @click="perShare = false">
           {{ tr('Hele raden') }}</button><button
           :class="{ active: perShare }"
@@ -97,8 +96,8 @@ const outcomes = computed(() => [
             </td>
             <td>{{ show(r.shield, r.n) }}</td>
             <td>
-              {{ tr('Tap under') }} {{ usd(r.lossBelow)
-              }}<small>{{ tr('Skatt over') }} {{ usd(r.taxAbove) }}</small>
+              {{ tr('Tap under') }} {{ money(r.lossBelow)
+              }}<small>{{ tr('Skatt over') }} {{ money(r.taxAbove) }}</small>
             </td>
           </tr>
         </tbody>

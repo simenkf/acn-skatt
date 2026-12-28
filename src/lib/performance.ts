@@ -1,7 +1,7 @@
 import Decimal from 'decimal.js'
-import { D, esppPrice, exchange, market, sorted, year, type Book, type Data, type Trade } from './model'
+import { D, exchange, market, sorted, year, type Book, type Data, type Trade } from './model'
 import { planSale, type Choice } from './inventory'
-import type { Report } from './engine'
+import { cashAmount, type Report } from './engine'
 
 // Measure price at purchase FX. The FX component therefore includes the cross-term.
 export function attribution(book: Book, data: Data) {
@@ -58,17 +58,13 @@ export function yearChange(book: Book, data: Data, years: Report[], endValue: De
     if (year(t.day) !== y || t.kind === 'move') continue
     if (t.kind === 'sale') sales += t.qty
     else shares += t.qty
-    if (t.kind === 'rsu') continue
-    const fx = t.fx ?? exchange(data, t.day)?.rate
-    const quote = t.kind === 'espp' ? market(data.espp[t.day]) : 0
-    const price = t.price ?? (quote ? esppPrice(quote) : null)
-    if (!fx || !price) {
+    const amount = cashAmount(t, data)
+    if (!amount) {
       known = false
       continue
     }
-    const sum = D(price).mul(t.qty)
-    if (t.kind === 'sale') received = received.plus(sum.minus(t.fee ?? 0).mul(fx))
-    else cost = cost.plus(sum.plus(t.fee ?? 0).mul(fx))
+    if (t.kind === 'sale') received = received.plus(amount)
+    else cost = cost.plus(amount)
   }
   const start = prev ? prev.value : D(0)
   const profit =

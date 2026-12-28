@@ -1,12 +1,11 @@
 import Decimal from 'decimal.js'
 import { planSale } from './inventory'
-import { D, esppPrice, exchange, market, sorted, type Book, type Data, type Trade } from './model'
+import { D, cashPrice, exchange, sorted, type Book, type Data, type Trade } from './model'
 
 // What the owner actually paid per share, fees included. RSUs arrive without a cash outlay.
 export function outlay(t: Trade, data: Data) {
   if (t.kind === 'rsu') return { usd: D(0), nok: D(0) }
-  const quote = t.kind === 'espp' ? market(data.espp[t.day]) : undefined
-  const price = t.price ? D(t.price) : quote ? esppPrice(quote) : null
+  const price = cashPrice(t, data)
   const usd = price?.plus(D(t.fee ?? 0).div(t.qty)) ?? null
   const rate = t.fx ?? exchange(data, t.day)?.rate
   return { usd, nok: usd && rate ? usd.times(rate) : null }

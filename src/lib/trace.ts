@@ -14,7 +14,7 @@ import {
 } from './model'
 import {
   appliedShield,
-  esppPurchase,
+  esppSaving,
   esppSummary,
   total,
   type Report,
@@ -135,7 +135,7 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
         .map((t) => ({
           title: purchase(t),
           subtitle: shares(t.qty),
-          amount: esppPurchase(t, data)?.saving ?? null,
+          amount: esppSaving(t, data),
           details: () => [
             price(t),
             part(

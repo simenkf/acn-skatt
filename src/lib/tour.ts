@@ -46,13 +46,13 @@ export function startTour() {
       'home',
       () => (compact.matches ? '.heroStats > div' : '.heroStats'),
       'Oversikt',
-      'Når du registrerer en handel, oppdateres beregningene automatisk. Du trenger ikke slå opp valutakurser, summere utbytte eller regne ut skjerming.',
+      'Når du registrerer en handel, oppdateres beregningene automatisk. Du trenger ikke slå opp valutakurser, summere utbytte eller regne ut skjerming selv.',
     ),
     step(
       'home',
       () => (compact.matches ? '.callout .primary' : '.callout'),
       'Skattemelding',
-      'Her ser du årets nøkkeltall. Klikk på «Se skattemelding» for å se alle feltene du skal fylle ut, eller velge et tidligere inntektsår.',
+      'Her ser du nøkkeltallene for det valgte inntektsåret. Klikk på «Se skattemelding» for å se feltene du skal fylle ut eller velge et annet inntektsår.',
     ),
     step(
       'home',

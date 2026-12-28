@@ -25,7 +25,8 @@ import {
   includePriorSales as prior,
 } from '../state'
 import { D, date, exchange, fmt, kr, money, nowYear, sorted, types } from '../lib/model'
-import { appliedShield, returnEstimate, esppSummary } from '../lib/engine'
+import { returnEstimate, esppSummary } from '../lib/engine'
+import { reportFields } from '../lib/reportFields'
 import { afterTax, taxTotals } from '../lib/estimates'
 import { timeline, yearsBefore } from '../lib/timeline'
 import Plot from './Plot.vue'
@@ -145,7 +146,7 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
       <div class="card">
         <div class="between wrap">
           <h2>{{ tr('Beholdning over tid') }}</h2>
-          <div class="segment" :aria-label="tr('Vis beholdning som')">
+          <div class="segment" role="group" :aria-label="tr('Vis beholdning som')">
             <button
               v-for="k in ['qty', 'nok', 'usd'] as const"
               :key="k"
@@ -207,31 +208,9 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
         <div class="eyebrow"><FileText />{{ tr('Inntektsår') }} {{ report.y }}</div>
         <h2>{{ tr('Skattemelding') }}</h2>
         <dl>
-          <div>
-            <dt>{{ report.y === nowYear ? tr('Aksjer hittil i år') : tr('Aksjer ved årsslutt') }}</dt>
-            <dd>{{ fmt(report.n, 0) }}</dd>
-          </div>
-          <div>
-            <dt>{{ tr('Formuesverdi ved årsslutt') }}</dt>
-            <dd>{{ kr(report.value) }}</dd>
-          </div>
-          <div>
-            <dt>{{ tr('Skattepliktig utbytte') }}</dt>
-            <dd>{{ kr(report.net) }}</dd>
-          </div>
-          <template v-if="report.lines.some((line) => line.sale)">
-            <div>
-              <dt>{{ tr('Skattepliktig gevinst') }}</dt>
-              <dd>{{ kr(report.gain) }}</dd>
-            </div>
-            <div>
-              <dt>{{ tr('Fradragsberettiget tap') }}</dt>
-              <dd>{{ kr(report.loss) }}</dd>
-            </div>
-          </template>
-          <div>
-            <dt>{{ tr('Anvendt skjerming') }} <Help name="carry" /></dt>
-            <dd>{{ kr(appliedShield(report)) }}</dd>
+          <div v-for="field in reportFields(report)" :key="field.name">
+            <dt>{{ field.short ?? field.name }} <Help v-if="field.shield" name="carry" /></dt>
+            <dd>{{ typeof field.value === 'number' ? fmt(field.value, 0) : kr(field.value) }}</dd>
           </div>
         </dl>
         <p>

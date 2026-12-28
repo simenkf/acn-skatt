@@ -3,7 +3,7 @@ import Decimal from 'decimal.js'
 import {
   D,
   end,
-  esppPrice,
+  cashPrice,
   exchange,
   market,
   sorted,
@@ -276,20 +276,20 @@ export function calculate(book: Book, data: Data, asOf = today) {
   return years
 }
 
-// Separate the employee's outlay from the market value. Neither changes the tax basis.
-export function esppPurchase(t: Trade, data: Data) {
+// Keep total cash flows separate from the per-share tax basis.
+export function cashAmount(t: Trade, data: Data) {
+  if (t.kind === 'rsu' || t.kind === 'move') return D(0)
+  const price = cashPrice(t, data)
+  const fx = t.fx ?? exchange(data, t.day)?.rate
+  if (!price || !fx) return null
+  const amount = price.mul(t.qty)
+  return (t.kind === 'sale' ? amount.minus(t.fee ?? 0) : amount.plus(t.fee ?? 0)).mul(fx)
+}
+export function esppSaving(t: Trade, data: Data) {
   const fx = t.fx ?? exchange(data, t.day)?.rate
   const quote = market(data.espp[t.day])
-  if (!fx || (!quote && !t.price)) return null
-  const paid = t.price ? D(t.price) : esppPrice(quote!)
-  const saving = quote ? D(quote).minus(paid).mul(t.qty).mul(fx) : null
-  return {
-    saving,
-    paid: paid
-      .times(t.qty)
-      .plus(t.fee ?? 0)
-      .mul(fx),
-  }
+  const price = cashPrice(t, data)
+  return quote && price && fx ? D(quote).minus(price).mul(t.qty).mul(fx) : null
 }
 export function esppSummary(book: Book, data: Data) {
   let n = 0,
@@ -300,7 +300,7 @@ export function esppSummary(book: Book, data: Data) {
     if (t.kind !== 'espp') continue
     n++
     if (!t.price) estimates++
-    const saving = esppPurchase(t, data)?.saving
+    const saving = esppSaving(t, data)
     if (saving == null) missing++
     else total = total.plus(saving)
   }
@@ -315,18 +315,10 @@ export function returnEstimate(
   let paid = D(0),
     received = D(0)
   for (const t of book.trades) {
-    if (t.kind === 'move' || t.kind === 'rsu') continue
-    if (t.kind === 'espp') {
-      const purchase = esppPurchase(t, data)
-      if (!purchase) return null
-      paid = paid.plus(purchase.paid)
-      continue
-    }
-    const rate = t.fx ?? exchange(data, t.day)?.rate
-    if (!rate || !t.price) return null
-    const amount = D(t.price).mul(t.qty)
-    if (t.kind === 'sale') received = received.plus(amount.minus(t.fee ?? 0).mul(rate))
-    else paid = paid.plus(amount.plus(t.fee ?? 0).mul(rate))
+    const amount = cashAmount(t, data)
+    if (!amount) return null
+    if (t.kind === 'sale') received = received.plus(amount)
+    else paid = paid.plus(amount)
   }
   const dividends = total(years.map((y) => y.gross))
   if (marketValue === null || !dividends || years.some((y) => y.possibleGap || y.legacy)) return null

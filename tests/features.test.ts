@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { base, blank, D, demo, nowYear, validate, type Trade } from '../src/lib/model'
+import { base, blank, D, nowYear, validate, type Trade } from '../src/lib/model'
 import { bankHistory, remaining } from '../src/lib/inventory'
 import { calculate, returnEstimate } from '../src/lib/engine'
 import { attribution, yearChange } from '../src/lib/performance'
@@ -12,6 +12,27 @@ import { tr, setLanguage } from '../src/lib/i18n'
 
 const buy: Trade = { id: 'a', bank: 'UBS', kind: 'buy', day: '2025-01-06', qty: 10, fx: 10, price: 100 }
 const sale: Trade = { ...buy, id: 's', kind: 'sale', qty: 4, bank: 'DNB', day: '2025-02-01', price: 130 }
+
+function demo() {
+  const b = blank()
+  for (let y = 2018; y <= 2025; y++) {
+    for (const m of ['05', '11'])
+      b.trades.push({
+        id: `${y}-${m}`,
+        day: y + '-' + m + '-01',
+        bank: 'UBS',
+        kind: 'espp',
+        qty: 5 + ((y * 3 + Number(m)) % 8),
+      })
+  }
+  b.trades.push(
+    { id: 'buy', kind: 'buy', day: '2023-03-08', qty: 10, bank: 'Nordnet', price: 264, fee: 5 },
+    { id: 'sale', kind: 'sale', day: '2025-06-05', qty: 14, bank: 'UBS', price: 317, fee: 8 },
+  )
+  b.certificates = [{ from: '2023-01-10', bank: 'UBS' }]
+  return b
+}
+
 describe('Transaksjoner og bank', () => {
   it('beholder advarselen ved en midlertidig negativ bankbeholdning', () => {
     const trades = [buy, sale, { ...buy, day: '2025-03-01', bank: 'DNB', qty: 4, id: 'b' }]

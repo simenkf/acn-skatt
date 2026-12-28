@@ -94,7 +94,7 @@ export const sources = [
   ],
   ['Daglige valutakurser', 'Norges Bank', 'https://www.norges-bank.no/tema/Statistikk/Valutakurser/'],
   ['Utbytter og vedtak', 'Accenture', 'https://investor.accenture.com/stock-information/dividend-history'],
-  ['Ex- og betalingsdatoer', 'Digrin', 'https://www.digrin.com/stocks/detail/ACN/'],
+  ['Ex-datoer og utbetalingsdatoer', 'Digrin', 'https://www.digrin.com/stocks/detail/ACN/'],
   ['Historiske aksjekurser', 'Yahoo Finance', 'https://finance.yahoo.com/quote/ACN/history/'],
   [
     'Rapporterte ESPP-priser',

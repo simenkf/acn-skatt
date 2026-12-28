@@ -152,9 +152,14 @@ async function payouts(x) {
     const [ex, pay] = matches[0]
     x.utbytter.push({ declared, ex, pay, usd })
   }
+  const lastPaid = x.utbytter
+    .map((d) => d.pay)
+    .filter((day) => day <= today)
+    .sort()
+    .at(-1)
   requireData(
-    sec(today) - sec(x.utbytter.at(-1).pay) <= 110 * 86400,
-    'Ingen nye utbytteopplysninger på over 110 dager',
+    lastPaid && sec(today) - sec(lastPaid) <= 110 * 86400,
+    'Ingen registrert utbetaling de siste 110 dagene',
   )
 }
 const status = JSON.parse(readFileSync('data/status.json', 'utf8'))

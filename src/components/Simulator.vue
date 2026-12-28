@@ -6,9 +6,11 @@ import { amount, quantity, fmt, kr, date, nowYear, today, end, exchange, type Tr
 import type { Choice } from '../lib/inventory'
 import { lastKnownTaxYear, shareRate } from '../lib/estimates'
 import { saleScenario } from '../lib/scenarios'
+import { stale } from '../lib/freshness'
 import Allocation from './Allocation.vue'
 import SaleLots from './SaleLots.vue'
 const held = computed(() => current.value?.n ?? 0)
+const missingDividend = computed(() => stale(data.value).dividends)
 const quote = data.value.latest
 const qty = ref(String(Math.min(held.value, 10))),
   usd = ref(String(quote.close)),
@@ -96,8 +98,14 @@ const selling = computed(() => new Map(results.value[0]?.lines.map((l) => [l.buy
         {{ tr('aksjer. Ingen av valgene endrer porteføljen eller skattemeldingen.') }}
       </p>
       <template v-if="held">
-        <div class="segment">
-          <button :class="{ active: !compare }" @click="compare = false">{{ tr('Salg nå') }}</button><button
+        <p v-if="missingDividend" class="notice">
+          {{ tr('En nyere utbetaling kan mangle.') }}
+          {{ tr('Kontroller utbyttene før du bruker anslaget for skjerming og skatt.') }}
+        </p>
+        <div class="segment" role="group" :aria-label="tr('Simuler salg')">
+          <button :aria-pressed="!compare" :class="{ active: !compare }" @click="compare = false">
+            {{ tr('Salg nå') }}</button><button
+            :aria-pressed="compare"
             :class="{ active: compare }"
             @click="compare = true"
           >

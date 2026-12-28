@@ -167,9 +167,10 @@ function save() {
             <p class="note">
               {{
                 tr(
-                  'Vi foreslår 31. desember fem år etter aktiveringsåret. Bruk utløpsdatoen på attesten hvis den avviker.',
+                  'Forslaget bygger på aktiveringsåret. Fritaket gjelder normalt ut det femte året etter utstedelsesåret. Sjekk nøyaktig utløpsdato i',
                 )
               }}
+              <a href="https://ecerts.globetax.com/" target="_blank" rel="noreferrer">eCerts</a>.
             </p>
             <button v-if="customEnd && proposed" type="button" class="link" @click="customEnd = ''">
               {{ tr('Bruk foreslått dato') }} · {{ date(proposed) }}

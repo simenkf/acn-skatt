@@ -1,6 +1,3 @@
-.entry-footer {
-  border-top: 1px solid var(--line);
-}
 .entry-footer .version,
 button.version {
   font:
@@ -23,13 +20,6 @@ button.lang {
 }
 button.lang svg {
   width: 16px;
-}
-button.choice.dragging {
-  outline: 3px dashed var(--purple);
-  outline-offset: 3px;
-}
-button.choice.primary > * {
-  pointer-events: none;
 }
 .history {
   gap: 2px;

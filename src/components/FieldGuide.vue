@@ -55,7 +55,7 @@ const groups = [
   {
     heading: 'Bankfordeling · dividendBanks',
     description:
-      'I det fullstendige eksemplet lå 940 aksjer hos UBS før ex-dato. Fire ble flyttet til DNB. Den 14. februar betalte UBS utbytte for 936 aksjer og DNB for 4. Bare UBS hadde V2A. Fordelingen påvirker anslått kildeskatt for den utbetalingen. Brutto utbytte og skjerming er uendret.',
+      'I den sammensatte porteføljen lå 940 aksjer hos UBS før ex-dato. Fire ble flyttet til DNB. Den 14. februar betalte UBS utbytte for 936 aksjer og DNB for 4. Bare UBS hadde V2A. Fordelingen påvirker anslått kildeskatt for den utbetalingen. Brutto utbytte og skjerming er uendret.',
     rows: [
       ['bank', 'Bank som utbetalte utbyttet.'],
       ['qty', 'Antall aksjer banken betalte utbytte for.'],
