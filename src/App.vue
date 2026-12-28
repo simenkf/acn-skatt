@@ -284,8 +284,8 @@ function showFileMenu() {
           </div>
           <div v-if="changes.length && page !== 'data'" class="notice between wrap">
             <span
-              >{{ changes.some((c) => c.compare) ? tr('Sammenligning med sluttkurs er aktiv. ') : ''
-              }}{{
+              >{{ changes.some((c) => c.compare) ? tr('Sammenligning med sluttkurs er aktiv. ') : '' }}
+              {{
                 changes.length === 1
                   ? tr('Én midlertidig verdi er i bruk.')
                   : changes.length + tr(' midlertidige verdier er i bruk.')

@@ -7,6 +7,10 @@ const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
 const app = pathToFileURL(resolve('artifacts/ACN-Skatt.html')).href
 const nav = (p: Page, id: string) => p.locator('nav [href="#' + id + '"]').click()
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
+async function openDemo(p: Page, mode: 'simple' | 'full' = 'full') {
+  await p.locator('button.choice.demo').click()
+  await p.locator(`[data-demo="${mode}"]`).click()
+}
 const buy = { id: 'a', day: '2025-01-06', kind: 'buy', qty: 1, price: 100, bank: 'UBS', fx: 10 }
 const book = (trades: unknown[]) => ({
   format: 'acn-skatt',
@@ -45,7 +49,7 @@ test('JSON-fil åpnes uten omvisning, men brukerveiledningen kan starte den', as
   await nav(p, 'help')
   await button(p, 'Start omvisning').click()
   await expect(p.locator('.acn-tour')).toContainText('JSON-fil')
-  await expect(p.locator('.heroStats')).toContainText('132 aksjer')
+  await expect(p.locator('.heroStats')).toContainText('773 aksjer')
   await expect(p.locator('.fileitem')).not.toContainText('demo.json')
   await button(p, 'Avslutt omvisning').click()
   await expect(p.locator('h1')).toHaveText('Brukerveiledning')
@@ -59,7 +63,7 @@ test('versjon, språk, rapport og valg av utskrift', async ({ page: p }) => {
   await p.keyboard.press('Escape')
   await p.reload()
   await expect(p.locator('html')).toHaveAttribute('lang', 'en')
-  await p.locator('.demo').click()
+  await openDemo(p)
   await p.locator('.pieces summary').first().click()
   await expect(p.locator('.bar-row').first()).toContainText('Share price')
   await nav(p, 'report')
@@ -297,7 +301,7 @@ test('mellomliggende underskudd vises også etter senere kjøp og tastefeil gir 
 test('gammel frakoblet kopi varsler om markedsverdi og viser ferdige år', async ({ page: p }) => {
   await p.clock.setFixedTime(new Date('2040-06-18T12:00:00Z'))
   await p.reload()
-  await p.locator('.demo').click()
+  await openDemo(p)
   await expect(p.locator('main')).toContainText('Markedsverdien bygger på eldre kurser')
   await expect(p.locator('main')).toContainText('År med fullstendig tallgrunnlag')
   await button(p, 'Se oppdateringer').click()
@@ -340,11 +344,11 @@ test('viser felthjelp ved ugyldig JSON og beholder forrige portefølje til en gy
         .first(),
     ).toBeVisible()
   }
-  await expect(guide).toContainText('UBS utbytte for 6 aksjer og DNB for 4')
-  await expect(button(p, 'Fullstendig')).toHaveAttribute('aria-pressed', 'true')
+  await expect(guide).toContainText('UBS utbytte for 936 aksjer og DNB for 4')
+  await expect(button(p, 'Enkelt')).toHaveAttribute('aria-pressed', 'true')
   await button(p, 'Enkelt').click()
-  expect(JSON.parse(await panels.last().innerText()).trades).toHaveLength(2)
-  await expect(panels.last().locator('mark')).toHaveCount(0)
+  expect(JSON.parse(await panels.last().innerText()).trades).toHaveLength(11)
+  await expect(panels.last().locator('mark')).toContainText('"bank"')
   const next = p.waitForEvent('download')
   await button(p, 'Last ned eksempel').click()
   const sample = await readFile(await (await next).path())
@@ -361,7 +365,7 @@ test('viser felthjelp ved ugyldig JSON og beholder forrige portefølje til en gy
   const picker = p.waitForEvent('filechooser')
   await button(p, 'Velg fil på nytt').click()
   await (await picker).setFiles({ name: 'eksempel.json', mimeType: 'application/json', buffer: sample })
-  await expect(p.locator('.heroStats')).toContainText('12 aksjer')
+  await expect(p.locator('.heroStats')).toContainText('130 aksjer')
 })
 test('leser CSV, retter bank, skjuler avklarte ESPP-hull og beholder valgene i JSON', async ({
   page: p,
@@ -418,7 +422,7 @@ test('tilpasset V2A-periode styrer både utbetalinger og kalenderfil og kan redi
 test('viser grunnlaget bak skjerming, salg, utbytte og kildeskatt med samme summer som kortene', async ({
   page: p,
 }) => {
-  await p.locator('.demo').click()
+  await openDemo(p)
   await nav(p, 'report')
   const shield = p.locator('.report-sums .card').filter({ hasText: 'Skjermingsfradrag' })
   const amount = await shield
@@ -435,7 +439,7 @@ test('viser grunnlaget bak skjerming, salg, utbytte og kildeskatt med samme summ
   for (const text of ['Ex-dato', 'USD/NOK', 'Egen registrering', 'Fellesdata', 'Brukt på utbytte'])
     await expect(detail).toContainText(text)
   await p.locator('.trace select').selectOption('gain')
-  await expect(p.locator('.trace-row')).toHaveCount(2)
+  await expect(p.locator('.trace-row')).toHaveCount(8)
   await p.keyboard.press('Escape')
   await nav(p, 'tax')
   for (const card of await p.locator('.taxcards .card').all()) {
@@ -480,7 +484,7 @@ test('viser kontakt og ansvar uten å legge en e-postadresse i siden', async ({ 
   await p.locator('.entry-footer .disclaimer').click()
   await expect(p.locator('dialog')).toContainText('Jeg bruker selv appen')
   await p.keyboard.press('Escape')
-  await p.locator('.demo').click()
+  await openDemo(p)
   await expect(contact).toBeVisible()
   await button(p, 'Flere detaljer').click()
   await expect(p.locator('nav [href="#shield"]')).toHaveClass(/active/)
@@ -567,7 +571,7 @@ test('bytter eksempel, velger snarveier og åpner den viste filen med korrekt ba
   expect((await save(p)).book).toEqual(data)
   await nav(p, 'tax')
   const row = p.locator('.tax-grid tbody tr').filter({ hasText: '14.02.2025' })
-  await expect(row.locator('.v2a-row').first()).toContainText('UBS · 6')
+  await expect(row.locator('.v2a-row').first()).toContainText('UBS · 936')
   await expect(row.locator('.v2a-row').last()).toContainText('DNB · 4')
   await expect(row.locator('td b')).toHaveText('1,48')
   await row.locator('summary').click()
@@ -579,13 +583,13 @@ test('bytter eksempel, velger snarveier og åpner den viste filen med korrekt ba
 test('engelsk brukerveiledning inneholder begge eksemplene uten å måtte åpne en ugyldig fil', async ({
   page: p,
 }) => {
-  await p.locator('.demo').click()
+  await openDemo(p)
   await p.locator('.lang').click()
   await nav(p, 'help')
   await p.locator('.example-guide summary').click()
   await button(p, 'Complete').click()
   await button(p, 'Paying banks').click()
-  await expect(p.locator('.sample-note')).toContainText('UBS paid dividends on 6 shares')
+  await expect(p.locator('.sample-note')).toContainText('UBS paid dividends on 936 shares')
   await button(p, 'Simple').click()
   await expect(p.locator('.sample-file pre')).not.toContainText('dividendBanks')
   await p.setViewportSize({ width: 320, height: 780 })

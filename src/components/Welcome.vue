@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import logo from '../assets/kurslinje.svg?inline'
 import Disclaimer from './Disclaimer.vue'
+import Dialog from './Dialog.vue'
+import DemoChart from './DemoChart.vue'
 import Creator from './Creator.vue'
 import { tr } from '../lib/i18n'
 import {
@@ -16,7 +18,7 @@ import {
 import Language from './Language.vue'
 import Version from './Version.vue'
 import { ref } from 'vue'
-import { openFile, modal, reset, restore, draft, error } from '../state'
+import { openFile, modal, reset, restore, draft, error, close } from '../state'
 const dragging = ref(false)
 function drop(e: DragEvent) {
   dragging.value = false
@@ -177,13 +179,14 @@ defineEmits<{ open: [] }>()
           class="choice demo"
           :aria-label="tr('Utforsk demo')"
           aria-describedby="demo-text"
-          @click="reset(true)"
+          aria-haspopup="dialog"
+          @click="modal = 'demo'"
         >
           <span class="tile"><Play /></span
           ><span
             ><strong>{{ tr('Utforsk demo') }}</strong
             ><small id="demo-text">{{
-              tr('Prøv alle beregningene med eksempeltall. Ingenting lagres.')
+              tr('Prøv appen med én av to eksempelporteføljer. Ingenting lagres.')
             }}</small></span
           ><ArrowRight />
         </button>
@@ -229,4 +232,33 @@ defineEmits<{ open: [] }>()
       </div>
     </section>
   </main>
+  <Dialog v-if="modal === 'demo'" :title="tr('Velg demo')" @dismiss="close">
+    <div class="stack">
+      <button class="demo-option" data-demo="simple" @click="reset('simple')">
+        <DemoChart />
+        <span>
+          <strong>{{ tr('Enkel portefølje') }}</strong>
+          <small>{{
+            tr(
+              'ESPP-kjøp hver vår og høst i fem år, ett salg og V2A fra 2024. Skjermingen dekker hele utbyttet.',
+            )
+          }}</small>
+        </span>
+        <ArrowRight />
+      </button>
+      <button class="demo-option" data-demo="full" @click="reset('full')">
+        <DemoChart full />
+        <span>
+          <strong>{{ tr('Sammensatt portefølje') }}</strong>
+          <small>{{
+            tr(
+              'ESPP-kjøp fra 2012, VEIP-kjøp og mottatte RSU-aksjer fra 2020. Se hvordan flere salg, to banker og V2A påvirker skatten.',
+            )
+          }}</small>
+        </span>
+        <ArrowRight />
+      </button>
+      <small>{{ tr('Begge bruker syntetiske tall. Ingenting lagres.') }}</small>
+    </div>
+  </Dialog>
 </template>

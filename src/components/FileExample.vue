@@ -17,7 +17,7 @@ const shortcuts = [
   {
     name: 'Vanlig salg',
     path: ['trades', fullExample.trades.findIndex((t) => t.kind === 'sale' && !t.picks)],
-    hint: 'Alle 4 aksjene i det eldste kjøpet selges. Appen finner kjøpet automatisk.',
+    hint: 'De 78 eldste aksjene selges. Appen finner kjøpet automatisk.',
   },
   {
     name: 'Fordelt salg',
@@ -27,7 +27,7 @@ const shortcuts = [
   {
     name: 'Bankfordeling',
     path: ['dividendBanks'],
-    hint: 'UBS betalte utbytte for 6 aksjer og DNB for 4. Bare UBS hadde V2A. Valget gjelder kun utbetalingen 14. februar 2025.',
+    hint: 'UBS betalte utbytte for 936 aksjer og DNB for 4. Bare UBS hadde V2A. Valget gjelder kun utbetalingen 14. februar 2025.',
   },
 ]
 const selected = ref<number>()
@@ -87,7 +87,7 @@ function save() {
       jump
         ? tr(jump.hint)
         : mode === 'simple'
-          ? tr('To ESPP-kjøp i UBS. Alle valgfrie felt er utelatt.')
+          ? tr('Fem år med ESPP-kjøp, ett salg og V2A fra 2024 i UBS.')
           : tr(
               'Alle kjøpstyper, salg, flytting, V2A og en utelatt ESPP-runde. Velg en snarvei for å se hvor i filen det står.',
             )

@@ -4,7 +4,7 @@ import { calculate, total } from '../src/lib/engine'
 import { certEnd, certificateActive, deduction } from '../src/lib/estimates'
 import { csvRows } from '../src/lib/excel'
 import { diagnose } from '../src/lib/diagnostics'
-import { examples, fullExample } from '../src/lib/examples'
+import { examples, fullExample, simpleExample } from '../src/lib/examples'
 import { bankHistory, remaining } from '../src/lib/inventory'
 import { names, trace, type Metric } from '../src/lib/trace'
 
@@ -12,11 +12,31 @@ describe('Filer og V2A', () => {
   it('gir presis filhjelp og gyldig JSON uten kommentarer', () => {
     const input = validate(JSON.parse(examples.simple.text))
     expect(Object.keys(input)).toEqual(Object.keys(blank()))
-    expect(input.trades.map((t) => t.kind)).toEqual(['espp', 'espp'])
+    expect(input.trades.filter((t) => t.kind === 'sale')).toHaveLength(1)
+    expect(input.certificates).toEqual([{ bank: 'UBS', from: '2024-01-01' }])
+    expect(input.trades.every((t) => t.kind === 'espp' || t.kind === 'sale')).toBe(true)
     const bad = JSON.stringify({ ...input, trades: [{ ...input.trades[0], qty: 1.5 }] })
     expect(diagnose(bad, 'x.json', undefined).path).toBe('trades[0].qty')
     expect(diagnose('{\n"format":1,}', 'x.json', undefined).hint).toContain('JSON')
     expect(diagnose('!'.repeat(60000), 'x.json', undefined).partial).toBe(true)
+  })
+  it('viser full og delvis skjerming av utbytte i demoene', () => {
+    const simple = calculate(simpleExample, base, '2026-01-01')
+    const full = calculate(fullExample, base, '2026-01-01')
+    expect(full[0].y).toBe(2012)
+    expect(simpleExample.trades.filter((t) => t.kind === 'espp').map((t) => t.day)).toEqual(
+      [2022, 2023, 2024, 2025, 2026].flatMap((y) => [`${y}-05-01`, `${y}-11-01`]),
+    )
+    const a = simple.find((r) => r.y === 2025)!
+    const b = full.find((r) => r.y === 2025)!
+    expect(a.used?.gt(0)).toBe(true)
+    expect(a.net?.isZero()).toBe(true)
+    expect(b.used?.gt(0)).toBe(true)
+    expect(b.net?.gt(0)).toBe(true)
+    const sold = (year: number) =>
+      full.find((r) => r.y === year)!.lines.reduce((n, l) => n + (l.sale ? l.n : 0), 0)
+    expect(sold(2025)).toBeGreaterThan(sold(2024))
+    expect(full[0].n).toBeGreaterThan(100)
   })
   it('gir gyldige, selvstendige eksempler med alle aktive datafelter i den fullstendige filen', () => {
     for (const sample of Object.values(examples)) {
@@ -34,15 +54,12 @@ describe('Filer og V2A', () => {
     expect(fields.sort()).toEqual(
       ['id', 'day', 'bank', 'qty', 'note', 'kind', 'price', 'basis', 'fx', 'fee', 'to', 'picks'].sort(),
     )
-    expect(fullExample.trades.filter((t) => t.kind === 'sale').map((t) => !!t.picks)).toEqual([false, true])
-    expect(
-      remaining(fullExample.trades)
-        .slice(0, 2)
-        .map((l) => [l.t.id, l.n]),
-    ).toEqual([
-      ['k2', 5],
-      ['k3', 5],
-    ])
+    expect(fullExample.trades.filter((t) => t.kind === 'sale').map((t) => !!t.picks)).toEqual(
+      expect.arrayContaining([true, false]),
+    )
+    expect(fullExample.trades.some((t) => t.kind === 'buy' && t.bank === 'DNB')).toBe(true)
+    expect(fullExample.trades.some((t) => t.kind === 'sale' && t.day.startsWith('2025'))).toBe(true)
+    expect(remaining(fullExample.trades).some((l) => l.n > 0)).toBe(true)
     expect(bookSchema.safeParse({ ...fullExample, unknownKey: {} }).success).toBe(false)
   })
   it('fordeler ett utbytte mellom to banker, mens brutto og skjerming forblir uendret', () => {
@@ -51,8 +68,8 @@ describe('Filer og V2A', () => {
     const y = year(fullExample),
       automatic = year(plain)
     const p = y.payouts.find((d) => d.pay === '2025-02-14')!
-    expect(p.n).toBe(10)
-    expect(p.banks.get('UBS')).toBe(10)
+    expect(p.n).toBe(940)
+    expect(p.banks.get('UBS')).toBe(940)
     expect(deduction(p, plain, new Set()).usd?.toNumber()).toBe(0)
     expect(deduction(p, fullExample, new Set()).usd?.toNumber()).toBe(1.48)
     expect(y.gross).toEqual(automatic.gross)
@@ -69,13 +86,13 @@ describe('Filer og V2A', () => {
       null,
     )
     expect(bank.positions.simple).toBeUndefined()
-    expect(examples.full.text.slice(bank.positions.full)).toMatch(/^"qty": 6/)
+    expect(examples.full.text.slice(bank.positions.full)).toMatch(/^"qty": 936/)
     const sale = diagnose(
       JSON.stringify({
         ...blank(),
         trades: [
           ...fullExample.trades.slice(0, 2),
-          { ...fullExample.trades[4], picks: [{ id: 'abc', qty: 0 }] },
+          { ...fullExample.trades.find((t) => t.picks), picks: [{ id: 'abc', qty: 0 }] },
         ],
       }),
       'x.json',
