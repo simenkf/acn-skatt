@@ -414,6 +414,9 @@ button:has(> .keytip) {
   stroke-width: 2;
   stroke-dasharray: 5 4;
 }
+.timeline .chart {
+  touch-action: pan-y;
+}
 .timeline .guide {
   position: absolute;
   inset-block: 0;

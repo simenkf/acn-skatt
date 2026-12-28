@@ -140,6 +140,16 @@ describe('Simulering og oversikt', () => {
     ])
     expect([on('2025-02-03').n, on('2025-02-03').sold, +on('2025-02-03').paidNok!]).toEqual([8, 12, 16000])
   })
+  it('har bare ett punkt per periode, også for den siste', () => {
+    const months = timeline(demo(), base).points.map((p) => p.date.slice(0, 7))
+    expect(months).toEqual([...new Set(months)])
+    const weeks = timeline(demo(), base, 5)
+    const days = weeks.points.map((p) => Date.parse(p.date) / 86400000)
+    // Day 4 since 1970 was a Monday.
+    const numbers = days.map((d) => Math.floor((d - 4) / 7))
+    expect(weeks.interval).toBe('week')
+    expect(numbers).toEqual([...new Set(numbers)])
+  })
   it('teller ikke eldre kjøp som nye når grafen viser en kortere periode', () => {
     const recent = timeline(demo(), base, 1)
     const all = timeline(demo(), base)

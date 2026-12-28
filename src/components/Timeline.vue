@@ -69,6 +69,10 @@ function move(e: PointerEvent) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
   focus.value = Math.max(0, Math.min(last.value, Math.round(((e.clientX - r.left) / r.width) * last.value)))
 }
+// Lifting a finger also fires pointerleave. Keep the tapped value until the user taps elsewhere.
+function leave(e: PointerEvent) {
+  if (e.pointerType !== 'touch') focus.value = undefined
+}
 </script>
 <template>
   <div v-if="cur" class="timeline">
@@ -110,7 +114,8 @@ function move(e: PointerEvent) {
         "
         @pointermove="move"
         @pointerdown="move"
-        @pointerleave="focus = undefined"
+        @pointerleave="leave"
+        @pointercancel="focus = undefined"
         @blur="focus = undefined"
         @keydown.left.prevent="focus = Math.max(0, (focus ?? last + 1) - 1)"
         @keydown.right.prevent="focus = Math.min(last, (focus ?? -1) + 1)"

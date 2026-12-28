@@ -46,7 +46,10 @@ export function timeline(book: Book, data: Data, years = 0) {
   const latest = data.latest.date
   const start = years ? yearsBefore(latest, years) : ''
   const from = start > trades[0].day ? start : trades[0].day
-  const { interval, days } = thin(Object.keys(data.history).filter((d) => d >= from && d < latest))
+  const { interval, days } = thin([
+    ...Object.keys(data.history).filter((d) => d >= from && d < latest),
+    latest,
+  ])
   let open: { t: Trade; n: number; cost: ReturnType<typeof outlay> }[] = []
   let at = 0,
     n = 0,
@@ -57,7 +60,7 @@ export function timeline(book: Book, data: Data, years = 0) {
       (sum, l) => (sum && l.cost[k] ? sum.plus(l.cost[k].times(l.n)) : null),
       D(0),
     )
-  const points = [...days, latest].map((date): TimelinePoint => {
+  const points = days.map((date): TimelinePoint => {
     // The current holding also includes trades made after the latest known price.
     const until = date === latest ? '9999-12-31' : date
     const before = at

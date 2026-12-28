@@ -492,8 +492,8 @@ export function quickSave() {
   if (busy.value || modal.value || touring.value) return
   if (isDemo.value) toast(tr('Du ser eksempeltall. Endringer lagres ikke.'))
   else if (!canWriteCurrent.value) modal.value = 'save'
-  else if (dirty.value) void save(undefined, 'current', activeSave.value)
-  else toast(tr('Alle endringer er allerede lagret.'))
+  // A downloaded copy clears dirty without updating the selected file, so always write.
+  else void save(undefined, 'current', activeSave.value)
 }
 // Dates are fixed when the page loads, so every calculation uses the same day.
 export const newDay = ref(false)
