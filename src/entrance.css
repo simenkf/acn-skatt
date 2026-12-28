@@ -299,6 +299,12 @@ button.choice.demo .tile {
   }
 }
 @media (max-width: 500px) {
+  .print-trigger span {
+    display: none;
+  }
+  .print-trigger {
+    padding-inline: 10px;
+  }
   .illustration {
     max-height: 115px;
     right: 0;

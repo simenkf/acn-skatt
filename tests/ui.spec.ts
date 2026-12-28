@@ -50,13 +50,17 @@ test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async 
     '[data-tour="save"]',
     '.trade-actions',
     '.heroStats',
-    '.pagehead',
+    '.callout',
     'header .mobile',
   ]) {
     await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
     await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
     if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('132 aksjer')
-    if (target === '.pagehead') await expect(page.locator('.reportrow').first()).toBeVisible()
+    if (target === '.callout') {
+      await expect(page.locator('.acn-tour')).toContainText('Se skattemelding')
+      await expect(page.locator('.acn-tour')).toContainText('tidligere inntektsår')
+      await expect(button(page, 'Se skattemelding')).toBeInViewport({ ratio: 1 })
+    }
     if (target === 'header .mobile') {
       await expect(page.locator('.acn-tour')).toContainText('Innsikt og verktøy')
       await expect(page.locator('.acn-tour')).toContainText('Brukerveiledning')
@@ -110,10 +114,11 @@ test('demo viser beregninger og skattemelding, Escape huskes', async ({ page }) 
   await expect(page.locator('.trade-actions')).toBeVisible()
   await button(page, 'Previous').click()
   await expect(page.locator('.acn-tour')).toContainText('sample data')
-  for (const target of ['.trade-actions', '.heroStats', '.reportrow']) {
+  for (const target of ['.trade-actions', '.heroStats', '.callout.driver-active-element']) {
     await button(page, 'Next').click()
     await expect(page.locator(target).first()).toBeVisible()
   }
+  await expect(page.locator('.acn-tour')).toContainText('View tax return')
   await page.keyboard.press('Escape')
   await expect(page.locator('.heroStats')).toBeVisible()
   await expect(button(page, 'Save file')).toHaveCount(0)
@@ -400,8 +405,15 @@ test('detaljert graf, husket graftype og resultat per kjøp følger valgene', as
   const readout = page.locator('.readout')
   const total = await page.locator('.heroStats strong').nth(1).innerText()
   await expect(readout).toContainText(total)
+  const chart = page.locator('.timeline .chart')
+  const height = (await chart.boundingBox())!.height
+  await page.locator('.callout').evaluate((card) => {
+    card.style.minHeight = `${card.getBoundingClientRect().height + 80}px`
+  })
+  expect((await chart.boundingBox())!.height).toBeCloseTo(height + 80, 0)
+  await page.locator('.callout').evaluate((card) => card.style.removeProperty('min-height'))
   await button(page, '1 år').click()
-  await page.locator('.timeline .chart').focus()
+  await chart.focus()
   await page.keyboard.press('ArrowLeft')
   await page.keyboard.press('ArrowLeft')
   await expect(readout).not.toContainText(total)
@@ -491,7 +503,7 @@ test('samme applikasjon på en GitHub Pages-lignende undermappe', async ({ page 
     await page.locator('.demo').click({ timeout: 5000 })
     await button(page, 'Avslutt omvisning').click()
     await page.locator('[href="#report"]').click()
-    await expect(page.locator('.reportrow')).toHaveCount(8)
+    await expect(page.locator('.reportrow')).toHaveCount(6)
     expect(browserErrors).toEqual([])
   } finally {
     server.close()

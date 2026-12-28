@@ -25,7 +25,7 @@ import {
   includePriorSales as prior,
 } from '../state'
 import { D, date, exchange, fmt, kr, money, nowYear, sorted, types } from '../lib/model'
-import { returnEstimate, esppSummary } from '../lib/engine'
+import { appliedShield, returnEstimate, esppSummary } from '../lib/engine'
 import { afterTax, taxTotals } from '../lib/estimates'
 import { timeline, yearsBefore } from '../lib/timeline'
 import Plot from './Plot.vue'
@@ -216,8 +216,22 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
             <dd>{{ kr(report.value) }}</dd>
           </div>
           <div>
-            <dt>{{ tr('Skjerming brukt på utbytte') }} <Help name="carry" /></dt>
-            <dd>{{ kr(report.used) }}</dd>
+            <dt>{{ tr('Skattepliktig utbytte') }}</dt>
+            <dd>{{ kr(report.net) }}</dd>
+          </div>
+          <template v-if="report.lines.some((line) => line.sale)">
+            <div>
+              <dt>{{ tr('Skattepliktig gevinst') }}</dt>
+              <dd>{{ kr(report.gain) }}</dd>
+            </div>
+            <div>
+              <dt>{{ tr('Fradragsberettiget tap') }}</dt>
+              <dd>{{ kr(report.loss) }}</dd>
+            </div>
+          </template>
+          <div>
+            <dt>{{ tr('Anvendt skjerming') }} <Help name="carry" /></dt>
+            <dd>{{ kr(appliedShield(report)) }}</dd>
           </div>
         </dl>
         <p>

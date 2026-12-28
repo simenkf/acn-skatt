@@ -916,8 +916,42 @@ label.check {
   padding-bottom: 0;
 }
 .reportrow {
-  padding: 15px 0;
+  padding: 10px 0;
   font-size: 0.98rem;
+  font-weight: 550;
+}
+.report-intro {
+  width: 100%;
+  border-top: 0;
+}
+.report-intro summary {
+  padding: 0;
+}
+.reportrow > div {
+  min-width: 0;
+  margin-right: clamp(12px, 3vw, 36px);
+  overflow-wrap: anywhere;
+}
+@media screen {
+  .reportrow > div {
+    max-width: 50%;
+  }
+}
+.account-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  padding: 16px;
+  background: var(--soft);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.account-fields dt {
+  color: var(--body);
+  font-size: 0.85rem;
+}
+.account-fields dd {
+  margin: 4px 0 0;
   font-weight: 550;
 }
 .reportrow small {
@@ -1355,6 +1389,12 @@ dialog .actions {
   .plot {
     font-size: 0.7rem;
     height: 158px;
+  }
+  .account-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 10px;
+    gap: 10px;
+    font-size: 0.9rem;
   }
   .reportrow {
     gap: 5px;

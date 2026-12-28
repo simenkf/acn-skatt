@@ -298,7 +298,7 @@ function showFileMenu() {
           </div>
           <div class="pagehead" v-if="has || page !== 'home'">
             <h1>{{ pages[page] }}</h1>
-            <div class="flex wrap">
+            <div id="page-actions" class="flex wrap">
               <YearPicker v-if="showYears" v-model="selected" :years="reports.map((r) => r.y)" />
               <button v-if="page === 'home'" class="primary" @click="edit()">
                 <Plus />{{ tr('Legg til kjøp') }}

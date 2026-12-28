@@ -125,6 +125,10 @@ export type Report = {
   expired: Money
   cost: Money
 }
+export function appliedShield(report: Pick<Report, 'used' | 'offset'>) {
+  return add(report.used, report.offset)
+}
+
 export function calculate(book: Book, data: Data, asOf = today) {
   const trades = sorted(book.trades).filter((t) => t.day <= asOf)
   const years: Report[] = []

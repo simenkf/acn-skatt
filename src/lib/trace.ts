@@ -12,11 +12,20 @@ import {
   type Trade,
   type Patch,
 } from './model'
-import { esppPurchase, esppSummary, total, type Report, type Line, type Payout } from './engine'
+import {
+  appliedShield,
+  esppPurchase,
+  esppSummary,
+  total,
+  type Report,
+  type Line,
+  type Payout,
+} from './engine'
 import { taxTotals, type Deduction } from './estimates'
 import { tr, translatedLabels } from './i18n'
 
 export const names = translatedLabels({
+  applied: 'Anvendt skjerming',
   used: 'Brukt på utbytte',
   gross: 'Brutto utbytte',
   net: 'Utbytte etter skjerming',
@@ -38,6 +47,8 @@ export const names = translatedLabels({
 })
 export type Metric = keyof typeof names
 export const explanations: Record<Metric, string> = translatedLabels({
+  applied:
+    'Vi summerer skjermingen som er brukt på utbytte og gevinst for hver aksje. Ubrukt skjerming er ikke med.',
   used: 'For hver aksje bruker vi det laveste av brutto utbytte og tilgjengelig skjerming. Åpne et kjøp for å se utbetalingene og kursene.',
   gross:
     'Vi ganger antall aksjer før ex-dato med satsen i USD og dollarkursen for hver utbetaling. Kildeskatt er ikke trukket fra.',
@@ -234,7 +245,8 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
       ],
     }
   }
-  const amount = m === 'available' ? total([r.opening, r.earned]) : r[m]
+  const amount =
+    m === 'available' ? total([r.opening, r.earned]) : m === 'applied' ? appliedShield(r) : r[m]
   const lines = r.lines.filter((l) =>
     m === 'cost' ? !l.sale : ['offset', 'expired', 'gain', 'loss'].includes(m) ? !!l.sale : true,
   )
@@ -244,7 +256,8 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
       const t = l.buy,
         s = l.sale
       const available = total([l.opening, l.earned])
-      const value = m === 'cost' ? l.basis : m === 'available' ? available : l[m]
+      const value =
+        m === 'cost' ? l.basis : m === 'available' ? available : m === 'applied' ? appliedShield(l) : l[m]
       const details = () => {
         const parts = [part(tr('Opprinnelig kjøp'), shares(t.qty) + ' · ' + t.bank, own())]
         if (t.basis) parts.push(part(tr('Inngangsverdi per aksje'), kr(t.basis, 2), own()))
@@ -289,6 +302,7 @@ export function trace(m: Metric, context: Inputs): { amount: Amount; rows: Trace
           )
           if (m === 'loss' || m === 'gain') parts.push(part(names[m], kr(value, 2), calc()))
         }
+        if (m === 'applied') parts.push(part(names.applied, kr(value, 2), calc()))
         if (m === 'closing') parts.push(part(names.closing, kr(l.closing, 2), calc()))
         return parts
       }
