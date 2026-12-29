@@ -3,11 +3,13 @@ import { tr } from '../lib/i18n'
 import { ref, computed, useId, watch } from 'vue'
 import { fmt } from '../lib/model'
 import { scaleStep } from '../lib/chart'
+type Point = { label: string; short?: string; v: number; parts?: readonly [number, number] }
 const props = defineProps<{
-  points: { label: string; short?: string; v: number }[]
+  points: Point[]
+  series?: [string, string]
   suffix?: string
   bars?: boolean
-  teal?: boolean
+  totalLabel?: string
 }>()
 const id = 'chart-' + useId()
 const focus = ref<number>()
@@ -25,6 +27,17 @@ const x = (i: number) =>
 const y = (v: number) => 100 - (100 * v) / max.value
 const line = computed(() => props.points.map((p, i) => (i ? 'L' : 'M') + x(i) + ',' + y(p.v)).join(' '))
 const cur = computed(() => (focus.value === undefined ? undefined : props.points[focus.value]))
+function describe(p: Point, separator = ' ') {
+  const amount = (v: number) =>
+    fmt(v, props.suffix === 'USD' ? 3 : 2, 0) + (props.suffix ? ' ' + props.suffix : '')
+  const series = props.series
+  if (p.parts && series) {
+    const rows = p.parts.map((v, i) => `${series[i]}: ${amount(v)}`)
+    if (props.totalLabel) rows.unshift(`${props.totalLabel}: ${amount(p.v)}`)
+    return [p.label, ...rows].join('\n')
+  }
+  return p.label + separator + amount(p.v)
+}
 function move(e: PointerEvent) {
   const r = (e.currentTarget as HTMLElement).getBoundingClientRect()
   const ratio = (e.clientX - r.left) / r.width
@@ -38,7 +51,7 @@ function move(e: PointerEvent) {
 }
 </script>
 <template>
-  <div class="plot" :class="{ teal }" v-if="length">
+  <div class="plot" v-if="length">
     <div class="scale">
       <span v-for="i in 4" :key="i">{{ fmt(step * (4 - i), 3, 0) }}</span>
     </div>
@@ -50,11 +63,7 @@ function move(e: PointerEvent) {
       @blur="focus = undefined"
       tabindex="0"
       role="img"
-      :aria-label="
-        points
-          .map((p) => p.label + ' ' + fmt(p.v, suffix === 'USD' ? 3 : 2, 0) + (suffix ? ' ' + suffix : ''))
-          .join(', ')
-      "
+      :aria-label="points.map((p) => describe(p)).join(', ')"
       @keydown.left.prevent="focus = Math.max(0, (focus ?? length) - 1)"
       @keydown.right.prevent="focus = Math.min(length - 1, (focus ?? -1) + 1)"
     >
@@ -75,17 +84,18 @@ function move(e: PointerEvent) {
           vector-effect="non-scaling-stroke"
         />
         <template v-if="bars">
-          <rect
-            v-for="(p, i) in points"
-            :key="i"
-            :x="x(i) - 26 / length"
-            :y="y(p.v)"
-            :width="52 / length"
-            :height="100 - y(p.v)"
-            fill="currentColor"
-            :opacity="focus === undefined || focus === i ? 1 : 0.55"
-            rx=".9"
-          />
+          <g v-for="(p, i) in points" :key="i" :opacity="focus === undefined || focus === i ? 1 : 0.55">
+            <rect
+              v-for="(value, j) in p.parts ?? [p.v]"
+              :key="j"
+              :x="x(i) - 26 / length"
+              :y="y(j ? p.v : value)"
+              :width="52 / length"
+              :height="100 - y(value)"
+              :fill="j ? 'var(--teal)' : 'currentColor'"
+              :rx="p.parts ? 0 : 0.9"
+            />
+          </g>
         </template>
         <template v-else>
           <path :d="line + ' L' + x(length - 1) + ',100 L' + x(0) + ',100 Z'" :fill="'url(#' + id + ')'" />
@@ -118,11 +128,15 @@ function move(e: PointerEvent) {
       <div
         v-if="cur && focus !== undefined"
         class="tip"
-        :style="{ left: 'clamp(4rem,' + x(focus) + '%,100% - 4rem)' }"
+        :class="{ breakdown: cur.parts }"
+        :style="{ left: cur.parts ? '50%' : 'clamp(4rem,' + x(focus) + '%,100% - 4rem)' }"
       >
-        {{ cur.label }} · {{ fmt(cur.v, suffix === 'USD' ? 3 : 2, 0) }} {{ suffix }}
+        {{ describe(cur, ' · ') }}
       </div>
     </div>
   </div>
   <p v-else class="note">{{ tr('Ingen observasjoner i denne perioden.') }}</p>
+  <div v-if="series && length" class="plot-legend flex wrap">
+    <span v-for="name in series" :key="name" class="flex"><span class="dot" />{{ name }}</span>
+  </div>
 </template>

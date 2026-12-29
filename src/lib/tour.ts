@@ -52,13 +52,61 @@ export function startTour() {
       'home',
       () => (compact.matches ? '.callout .primary' : '.callout'),
       'Skattemelding',
-      'Her ser du nøkkeltallene for det valgte inntektsåret. Klikk på «Se skattemelding» for å se feltene du skal fylle ut eller velge et annet inntektsår.',
+      'Her ser du tallene du skal føre for det valgte inntektsåret. Velg «Se skattemelding» for å se hvor og hvordan du fører tallene, sjekke beregningene eller bytte inntektsår.',
+    ),
+    step(
+      'report',
+      '#page-actions',
+      'Inntektsår og PDF',
+      'Her velger du hvilket inntektsår du vil se. Bruk skriverikonet for å velge en kort eller detaljert rapport. I utskriftsvinduet kan du lagre rapporten som PDF.',
     ),
     step(
       'home',
       () => (mobile.matches ? 'header .mobile' : 'nav'),
       'Innsikt og verktøy',
-      '«Innsikt» og «Verktøy» er valgfrie. Her kan du se beregningene eller simulere et salg. Du kan alltid starte omvisningen på nytt fra «Brukerveiledning».',
+      'Nå har du sett det du trenger for å fylle ut skattemeldingen. Resten er valgfritt. Bli med videre for å se avkastningen din, utforske «Innsikt» og prøve et salg.',
+    ),
+    step(
+      'home',
+      () => (compact.matches ? '.returns h2' : '.return-values'),
+      'Anslått avkastning',
+      'Nederst på «Oversikt» ser du hva ESPP-rabatten har betydd for avkastningen din, og et anslag på hva du sitter igjen med etter skatt hvis du selger alt nå.',
+    ),
+    step(
+      'div',
+      () => (compact.matches ? '.sumdiv strong' : '.sumdiv'),
+      'Utbytte',
+      'Her ser du samlet utbytte før skjerming og kildeskatt. Lenger ned kan du velge år og kontrollere hver utbetaling mot kontoutskriften din.',
+    ),
+    step(
+      'shield',
+      () => (compact.matches ? '.report-sums h2' : '.report-sums .card'),
+      'Skjerming',
+      'Skjerming kan redusere skattepliktig utbytte og gevinst. Her ser du hvor mye du har brukt i året du har valgt, og hva du tar med deg til neste år.',
+    ),
+    step(
+      'tax',
+      () => (compact.matches ? '.taxcards h3' : '.taxcards'),
+      'Kildeskatt',
+      'Her ser du hvor mye irsk skatt som kan ha blitt trukket fra utbyttet ditt, og hvor mye du kan ha spart med et gyldig V2A-skjema.',
+    ),
+    step(
+      'simulate',
+      '[data-tour="simulate"]',
+      'Simuler salg',
+      'Prøv ulike salgsdatoer, antall aksjer og kurser for å se hvordan det påvirker gevinst og skatt. Simuleringen endrer ikke porteføljen din.',
+    ),
+    step(
+      'help',
+      () => (compact.matches ? '.guide-card a' : '.guide-card'),
+      'Brukerveiledning',
+      'På guide.acnskatt.app finner du den årlige presentasjonen min om Accenture-aksjer, V2A og skattemeldingen. Her kan du også be om en kalenderinvitasjon.',
+    ),
+    step(
+      'help',
+      '[data-tour="restart"]',
+      'Start omvisning på nytt',
+      'Vil du ta en ny runde senere? Velg «Start omvisning» øverst i «Brukerveiledning». Du får se de samme eksempeltallene uten at porteføljen din endres.',
     ),
   ]
 
@@ -100,7 +148,14 @@ export function startTour() {
       closeButton.textContent = tr('Avslutt omvisning')
     },
     onHighlighted(element) {
-      if (!element || (!compact.matches && !element.matches('.callout'))) return
+      if (
+        !element ||
+        (!compact.matches &&
+          !element.matches(
+            '.callout, .return-values, .report-sums .card, .guide-card, [data-tour="simulate"]',
+          ))
+      )
+        return
       requestAnimationFrame(() => {
         if (tour.getActiveElement() !== element) return
         element.scrollIntoView({ block: 'start' })

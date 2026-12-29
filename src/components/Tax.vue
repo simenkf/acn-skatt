@@ -38,16 +38,16 @@ function toggle(d: string) {
     <div class="grid2 taxcards">
       <div class="card">
         <h3>{{ tr('Anslått betalt kildeskatt') }}</h3>
-        <strong>{{ kr(totals.nok, 2) }}</strong><small
-          >{{ fmt(totals.usd) }} USD · {{ rows.length }}
+        <strong>{{ kr(totals.nok) }}</strong><small
+          >{{ fmt(totals.usd, 0) }} USD · {{ rows.length }}
           {{ rows.length === 1 ? tr('utbetaling') : tr('utbetalinger') }}</small
         >
         <Calculation :year="chosenReport" :metrics="['paid']" />
       </div>
       <div class="card avoided">
         <h3><ShieldCheck /> {{ tr('Spart med V2A') }}</h3>
-        <strong>{{ kr(totals.savedNok, 2) }}</strong><small
-          >{{ fmt(totals.savedUsd) }} {{ tr('USD · beregnet unngått trekk') }}</small
+        <strong>{{ kr(totals.savedNok) }}</strong><small
+          >{{ fmt(totals.savedUsd, 0) }} {{ tr('USD · beregnet unngått trekk') }}</small
         >
         <Calculation :year="chosenReport" :metrics="['saved']" />
       </div>

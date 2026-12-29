@@ -16,9 +16,11 @@ function contact(event: MouseEvent) {
 </script>
 <template>
   <button v-if="guide" class="link" type="button" :title="tr('Åpne e-postprogrammet')" @click="contact">
-    <span
-      >{{ tr('Send e-post') }}<small>{{ author }}</small></span
-    >
+    <slot>
+      <span
+        >{{ tr('Send e-post') }}<small>{{ author }}</small></span
+      >
+    </slot>
     <Mail aria-hidden="true" />
   </button>
   <span v-else class="creator">

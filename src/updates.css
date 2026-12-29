@@ -78,12 +78,15 @@ button.lang svg {
   grid-template-columns: 1.3fr 1fr 1fr;
   background: var(--highlight-surface);
 }
-.next-payment strong {
-  font: 800 1.4rem var(--heading);
-  color: var(--purple);
+.next-payment strong,
+.next-payment h2 {
+  font: 700 clamp(1.45rem, 2.2vw, 2rem)/1.25 var(--heading);
+  overflow-wrap: anywhere;
 }
 .next-payment h2 {
   margin: 5px 0;
+  font-weight: 800;
+  color: var(--purple);
 }
 .pieces {
   margin: 14px 0 0;
@@ -204,9 +207,6 @@ textarea {
   }
   .bar-row strong {
     overflow-wrap: anywhere;
-  }
-  .next-payment strong {
-    font-size: 1.2rem;
   }
 }
 @media (max-width: 640px) {

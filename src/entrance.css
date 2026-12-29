@@ -621,6 +621,7 @@ button.demo-option > .lucide {
   border-left: 1px solid var(--border);
   color: var(--muted);
 }
+.report-sums.grid2,
 .divplots {
   align-items: stretch;
 }
@@ -632,17 +633,20 @@ button.demo-option > .lucide {
   margin-top: 16px;
   height: 40px;
 }
-.divplots .legend {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 16px;
-  height: 40px;
+.plot-legend {
+  margin: 38px 0 8px;
   font-size: 0.87rem;
   color: var(--muted);
 }
-.divplots .dot {
+.plot-legend > span:last-child .dot {
   background: var(--teal);
+}
+.chart .tip.breakdown {
+  white-space: pre-line;
+  width: max-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  transform: translateX(-50%);
 }
 .taxcards {
   align-items: stretch;

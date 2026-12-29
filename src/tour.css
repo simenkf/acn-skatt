@@ -63,8 +63,18 @@
 .acn-tour .driver-popover-arrow-side-bottom {
   border-bottom-color: var(--card);
 }
-.driver-active .callout {
+.driver-active-element {
   scroll-margin-top: 12px;
+}
+.driver-active [data-tour='simulate'] {
+  max-height: calc(100dvh - 270px);
+  overflow: auto;
+  gap: 10px;
+}
+@media (max-width: 740px) {
+  .driver-active [data-tour='simulate'] .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-height: 740px) {
   .driver-active .callout p {
@@ -85,6 +95,10 @@
   }
 }
 @media (max-height: 620px) {
+  .driver-active [data-tour='simulate'] {
+    max-height: calc(100dvh - 225px);
+    padding: 10px;
+  }
   .driver-active-element {
     scroll-margin-top: 10px;
   }
@@ -100,5 +114,20 @@
   }
   .acn-tour .driver-popover-footer {
     margin-top: 10px;
+  }
+}
+@media (max-height: 520px) and (min-width: 540px) {
+  .driver-active [data-tour='simulate'] {
+    width: calc(100% - 325px);
+    zoom: 0.8;
+    gap: 6px;
+    max-height: calc((100dvh - 24px) / 0.8);
+  }
+  .driver-active [data-tour='simulate'] .form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  body:has([data-tour='simulate'].driver-active-element) .acn-tour {
+    width: 250px;
   }
 }

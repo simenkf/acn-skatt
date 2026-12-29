@@ -3,7 +3,6 @@ import FieldGuide from './FieldGuide.vue'
 import Creator from './Creator.vue'
 import FileExample from './FileExample.vue'
 import { tr, translatedLabels } from '../lib/i18n'
-import { startTour } from '../lib/tour'
 
 import { ref, computed } from 'vue'
 import { Pencil, Plus, Undo2, ArrowUpRight } from '@lucide/vue'
@@ -34,11 +33,24 @@ const gaps = computed(() => [
 </script>
 <template>
   <section class="stack" v-if="page === 'help'">
-    <div class="card stack">
+    <div class="card guide-card stack tight">
+      <h2>{{ tr('Den komplette guiden til aksjer, skatt, skattemelding og Accenture-aksjer') }}</h2>
+      <p>
+        {{
+          tr(
+            'Dette er presentasjonen jeg holder hvert år i Accenture. Jeg starter med hva en aksje er, viser hvordan ESPP fungerer og går gjennom hvordan du regner ut skjermingsfradraget for hånd. Du får også se hvordan du fyller ut V2A-skjemaet og fører aksjene i skattemeldingen, steg for steg.',
+          )
+        }}
+      </p>
       <div class="between wrap">
-        <h2>{{ tr('Fra første kjøp til skattemeldingen') }}</h2>
-        <button @click="startTour">{{ tr('Start omvisning') }}</button>
+        <a href="https://guide.acnskatt.app" rel="noopener noreferrer" target="_blank">
+          guide.acnskatt.app <ArrowUpRight />
+        </a>
+        <Creator guide>{{ tr('Send meg en e-post for å få en kalenderinvitasjon') }}</Creator>
       </div>
+    </div>
+    <div class="card stack">
+      <h2>{{ tr('Fra første kjøp til skattemeldingen') }}</h2>
       <p>
         {{
           tr(

@@ -9,14 +9,12 @@ import { today, date, money } from '../lib/model'
       <div class="eyebrow">
         {{ d.p.ex > today ? tr('Neste annonserte utbytte') : tr('Utbytte på vei') }}
       </div>
-      <h2>{{ date(d.p.pay) }}</h2>
-      <small
-        >{{ tr('Ex-dato') }} {{ date(d.p.ex) }} · {{ d.p.n }} {{ tr('aksjer ×') }}
-        {{ money(d.p.usd) }}</small
-      >
+      <h2>{{ money(d.p.usd) }} {{ tr('per aksje') }}</h2>
+      <small>{{ tr('Utbetaling') }} {{ date(d.p.pay) }} · {{ tr('Ex-dato') }} {{ date(d.p.ex) }}</small>
     </div>
     <div>
-      <small>{{ tr('Brutto USD') }}</small><strong>{{ money(d.p.dollars) }}</strong>
+      <small>{{ tr('Brutto USD') }} · {{ d.p.n }} {{ tr('aksjer') }}</small
+      ><strong>{{ money(d.p.dollars) }}</strong>
     </div>
     <div>
       <small>{{ tr('Anslått etter irsk trekk') }}</small><strong>{{ money(d.net) }}</strong>

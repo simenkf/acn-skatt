@@ -4,7 +4,7 @@ import Disclaimer from './components/Disclaimer.vue'
 import Creator from './components/Creator.vue'
 import Donation from './components/Donation.vue'
 import { tr } from './lib/i18n'
-import { offerTour } from './lib/tour'
+import { offerTour, startTour } from './lib/tour'
 import { keys, shortcut } from './lib/shortcuts'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import {
@@ -100,7 +100,8 @@ const icons = {
 const groups: { title: string; items: Page[] }[] = [
   { title: 'Portefølje', items: ['home', 'trades', 'report'] },
   { title: 'Innsikt', items: ['div', 'shield', 'tax'] },
-  { title: 'Verktøy', items: ['simulate', 'data', 'help'] },
+  { title: 'Verktøy', items: ['simulate', 'data'] },
+  { title: 'Hjelp og veiledning', items: ['help'] },
 ]
 const dark = ref(false)
 try {
@@ -168,8 +169,10 @@ function showFileMenu() {
       ></button>
       <aside :class="{ open: menu }">
         <div class="brand">
-          <img class="logo" :src="logo" alt="" />ACN <b>Skatt</b
-          ><button class="icon mobile" @click="menu = false" :aria-label="tr('Lukk meny')"><X /></button>
+          <a href="#home" @click.prevent="go('home')">
+            <img class="logo" :src="logo" alt="" />ACN <b>Skatt</b>
+          </a>
+          <button class="icon mobile" @click="menu = false" :aria-label="tr('Lukk meny')"><X /></button>
         </div>
         <nav>
           <div v-for="group in groups" :key="group.title">
@@ -310,6 +313,9 @@ function showFileMenu() {
             <h1>{{ pages[page] }}</h1>
             <div id="page-actions" class="flex wrap">
               <YearPicker v-if="showYears" v-model="selected" :years="reports.map((r) => r.y)" />
+              <button v-if="page === 'help'" class="primary" data-tour="restart" @click="startTour">
+                {{ tr('Start omvisning') }}
+              </button>
               <button v-if="page === 'home'" class="primary" @click="edit()">
                 <Plus />{{ tr('Legg til kjøp') }}
               </button>

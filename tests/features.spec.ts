@@ -47,7 +47,12 @@ test('JSON-fil åpnes uten omvisning, men brukerveiledningen kan starte den', as
   await open(p, book([buy]))
   await expect(p.locator('.acn-tour')).toHaveCount(0)
   await nav(p, 'help')
-  await button(p, 'Start omvisning').click()
+  const helpGroup = p.locator('nav > div').filter({ hasText: 'Hjelp og veiledning' })
+  await expect(helpGroup.getByRole('link', { name: 'Brukerveiledning' })).toBeVisible()
+  const guide = p.getByRole('link', { name: 'guide.acnskatt.app' })
+  await expect(guide).toHaveAttribute('href', 'https://guide.acnskatt.app')
+  await expect(guide).toHaveAttribute('target', '_blank')
+  await p.locator('.pagehead').getByRole('button', { name: 'Start omvisning' }).click()
   await expect(p.locator('.acn-tour')).toContainText('JSON-fil')
   await expect(p.locator('.heroStats')).toContainText('773 aksjer')
   await expect(p.locator('.fileitem')).not.toContainText('demo.json')
@@ -241,6 +246,7 @@ test('V2A for én av to banker, kalenderfil, utløp og neste utbetaling', async 
   expect(content).not.toMatch(/UBS|DNB|aksjer/)
   await nav(p, 'div')
   await expect(p.locator('.next-payment')).toContainText('12.02.2027')
+  await expect(p.locator('.next-payment h2')).toHaveText('$1,71 per aksje')
   await expect(p.locator('.next-payment')).toContainText('$34,20')
   await expect(p.locator('.next-payment')).toContainText('$25,64')
 })
@@ -446,15 +452,32 @@ test('viser grunnlaget bak skjerming, salg, utbytte og kildeskatt med samme summ
   await p.locator('.trace select').selectOption('gain')
   await expect(p.locator('.trace-row')).toHaveCount(8)
   await p.keyboard.press('Escape')
+  const roundedTotal = async () => {
+    const text = await total.innerText()
+    expect(text).toMatch(/,\d{2} kr$/)
+    return Math.round(Number(text.replace(/\s|kr/g, '').replace(',', '.'))).toLocaleString('nb-NO') + ' kr'
+  }
+  await nav(p, 'shield')
+  await p.locator('.sumdiv .trace-trigger').click()
+  await expect(p.locator('.sumdiv strong')).toHaveText(await roundedTotal())
+  await p.keyboard.press('Escape')
+  const heights = await p
+    .locator('.report-sums .card')
+    .evaluateAll((cards) => cards.map((card) => card.clientHeight))
+  expect(heights[0]).toBe(heights[1])
+  await expect(p.locator('.report-sums .chart')).toHaveAttribute(
+    'aria-label',
+    /Til neste år: .*kr\s+Anvendt skjerming:/,
+  )
   await nav(p, 'tax')
   for (const card of await p.locator('.taxcards .card').all()) {
     await card.locator('.trace-trigger').click()
-    await expect(total).toHaveText(await card.locator('strong').innerText())
+    await expect(card.locator('strong')).toHaveText(await roundedTotal())
     await p.keyboard.press('Escape')
   }
   await nav(p, 'div')
   await p.locator('.sumdiv .trace-trigger').click()
-  await expect(total).toHaveText(await p.locator('.sumdiv strong').innerText())
+  await expect(p.locator('.sumdiv strong')).toHaveText(await roundedTotal())
   await p.locator('.trace select').selectOption('usd')
   await expect(total).toContainText('$')
   await p.keyboard.press('Escape')
@@ -504,6 +527,9 @@ test('viser kontakt og ansvar uten å legge en e-postadresse i siden', async ({ 
   await p.evaluate(() => delete document.documentElement.dataset.contact)
   expect((await p.content()).toLowerCase()).not.toContain(address)
   await email.click()
+  await expect(p.locator('html')).toHaveAttribute('data-contact', 'mailto:' + address)
+  await p.evaluate(() => delete document.documentElement.dataset.contact)
+  await p.getByRole('button', { name: /kalenderinvitasjon/ }).click()
   await expect(p.locator('html')).toHaveAttribute('data-contact', 'mailto:' + address)
   await nav(p, 'report')
   await p.locator('.lang').click()

@@ -22,7 +22,7 @@ import {
   inventory,
 } from '../state'
 import { date, fmt, kr, labels, money, nowYear, today } from '../lib/model'
-import { total } from '../lib/engine'
+import { appliedShield, total } from '../lib/engine'
 import { reportFields } from '../lib/reportFields'
 import Help from './Help.vue'
 import Dialog from './Dialog.vue'
@@ -51,12 +51,13 @@ const banks = computed(() => {
 })
 const usd = ref(false)
 const fields = computed(() => reportFields(r.value!, usd.value))
+const available = computed(() => total([r.value!.opening, r.value!.earned]))
 const shield = computed(() => {
   const a = r.value!
   return [
     [tr('Fremført fra tidligere år'), a.opening],
     [tr('Årets nye skjerming'), a.earned],
-    [tr('Tilgjengelig totalt'), total([a.opening, a.earned])],
+    [tr('Tilgjengelig totalt'), available.value],
     [tr('Brukt på utbytte'), a.used],
     [tr('Brukt på gevinst'), a.offset],
     [tr('Bortfalt ved salg'), a.expired],
@@ -65,8 +66,12 @@ const shield = computed(() => {
 })
 const values = computed(() =>
   reports.value
-    .filter((a) => a.y <= selected.value && a.closing !== null)
-    .map((a) => ({ label: String(a.y), v: +a.closing! })),
+    .filter((a) => a.y <= selected.value)
+    .flatMap((a) => {
+      const used = appliedShield(a)
+      if (!a.closing || !used) return []
+      return [{ label: String(a.y), v: +a.closing.plus(used), parts: [+a.closing, +used] as const }]
+    }),
 )
 const version = __VERSION__
 const compact = ref(false)
@@ -296,6 +301,20 @@ async function copy(n: string, label: string) {
         </div>
       </div>
       <Dividends v-if="page === 'div'" />
+      <div v-if="page === 'shield'" class="card sumdiv">
+        <div>
+          <span class="eyebrow">{{ tr('Tilgjengelig skjerming i') }} {{ r.y }}</span>
+          <strong>{{ kr(available) }}</strong>
+          <Calculation :year="r" :metrics="['available', 'opening', 'earned']" />
+        </div>
+        <p>
+          {{
+            tr(
+              'Dette er ubrukt skjerming fra tidligere år pluss årets nye skjerming, før fradrag for utbytte og gevinst.',
+            )
+          }}
+        </p>
+      </div>
       <div class="report-sums" :class="page === 'shield' ? 'grid2' : 'stack'">
         <div class="card report-main" v-if="page === 'report'">
           <div class="between wrap">
@@ -406,9 +425,11 @@ async function copy(n: string, label: string) {
           </div>
         </div>
         <div v-if="page === 'shield'" class="card">
-          <h2>{{ tr('Fremført over tid') }}</h2>
-          <small>{{ tr('Ubrukt skjerming i NOK ved årsslutt') }}</small><Plot
+          <h2>{{ tr('Brukt og fremført skjerming') }}</h2>
+          <small>{{ tr('Beløp i NOK, uten skjerming som falt bort ved salg.') }}</small>
+          <Plot
             :points="values"
+            :series="[tr('Til neste år'), tr('Anvendt skjerming')]"
             :suffix="tr('kr')"
             bars
           />

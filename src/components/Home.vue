@@ -242,13 +242,13 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
         <div class="card">
           <h2>{{ tr('Skjerming i') }} {{ report.y }}</h2>
           <div class="line">
-            <span>{{ tr('Fra tidligere år') }}</span><strong>{{ kr(report.opening, 2) }}</strong>
+            <span>{{ tr('Fra tidligere år') }}</span><strong>{{ kr(report.opening) }}</strong>
           </div>
           <div class="line">
-            <span>{{ tr('Årets nye skjerming') }}</span><strong>{{ kr(report.earned, 2) }}</strong>
+            <span>{{ tr('Årets nye skjerming') }}</span><strong>{{ kr(report.earned) }}</strong>
           </div>
           <div class="line">
-            <span>{{ tr('Til neste år') }}</span><strong>{{ kr(report.closing, 2) }}</strong>
+            <span>{{ tr('Til neste år') }}</span><strong>{{ kr(report.closing) }}</strong>
           </div>
           <button class="link gap-top" @click="go('shield')">
             {{ tr('Flere detaljer') }} <ArrowRight />
