@@ -23,8 +23,12 @@ const company = computed(() =>
 )
 const held = computed(() => reports.value.filter((a) => a.lines.length || a.received.length))
 const amounts = computed(() =>
-  held.value.flatMap((a) => (a.receivedGross ? [{ label: String(a.y), v: +a.receivedGross }] : [])),
+  held.value.flatMap((a) => {
+    if (!a.gross || !a.net || !a.used) return []
+    return [{ label: String(a.y), v: +a.gross, parts: [+a.net, +a.used] as const }]
+  }),
 )
+const missingSplit = computed(() => amounts.value.length !== held.value.length)
 const gross = computed(() => total(held.value.map((a) => a.receivedGross)))
 const events = computed(() => held.value.flatMap((a) => a.received))
 const usd = computed(() => total(events.value.map((d) => d.dollars)))
@@ -32,9 +36,9 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
 <template>
   <div class="card sumdiv">
     <div>
-      <span class="eyebrow">{{ tr('Ditt samlede utbytte') }}</span><strong>{{ kr(gross, 2) }}</strong
+      <span class="eyebrow">{{ tr('Ditt samlede utbytte') }}</span><strong>{{ kr(gross) }}</strong
       ><small
-        >{{ fmt(usd) }} USD · {{ events.length }}
+        >{{ fmt(usd, 0) }} USD · {{ events.length }}
         {{ events.length === 1 ? tr('utbetaling') : tr('utbetalinger') }} {{ tr('i hele perioden') }}</small
       >
       <Calculation :metrics="['gross', 'usd']" />
@@ -73,17 +77,26 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
     </div>
     <div class="card">
       <h2>{{ tr('Ditt utbytte per år') }}</h2>
-      <small>{{ tr('Brutto utbytte i NOK etter utbetalingsår') }}</small>
-      <div class="legend"><span class="dot" /> {{ tr('Dine utbetalinger') }}</div>
-      <Plot v-if="amounts.some((a) => a.v > 0)" :points="amounts" bars teal :suffix="tr('kr')" />
-      <p v-else class="calcbox">
+      <small>{{ tr('Utbytte i NOK etter inntektsår') }}</small>
+      <Plot
+        v-if="amounts.some((a) => a.v > 0)"
+        :points="amounts"
+        bars
+        :suffix="tr('kr')"
+        :series="[tr('Skattepliktig utbytte'), tr('Skjermet utbytte')]"
+        :total-label="tr('Brutto utbytte')"
+      />
+      <p v-else-if="!missingSplit" class="calcbox">
         {{
           events.length
             ? tr('Vi mangler valutakurs for å vise beløpene i kroner.')
             : tr('Du har ennå ingen utbetalinger å vise.')
         }}
       </p>
-      <small>{{ tr('Inneværende år viser det som er utbetalt hittil.') }}</small>
+      <small v-if="missingSplit">{{ tr('År uten beregnet skjerming eller utbytte er utelatt.') }}</small>
+      <small>{{
+        tr('Inntektsåret kan avvike fra utbetalingsåret når utbyttet betales etter nyttår.')
+      }}</small>
     </div>
   </div>
   <p v-if="!gross || held.some((y) => y.possibleGap)" class="notice">

@@ -55,21 +55,54 @@ test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async 
     '.trade-actions',
     '.heroStats',
     '.callout',
+    '#page-actions',
     'header .mobile',
+    '.return-values',
+    '.sumdiv',
+    '.report-sums .card',
+    '.taxcards',
+    '[data-tour="simulate"]',
+    '.guide-card',
+    '[data-tour="restart"]',
   ]) {
     await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
     await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
     if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('773 aksjer')
+    if (['.return-values', '.report-sums .card', '.guide-card'].includes(target)) {
+      await expect
+        .poll(async () => {
+          const card = await page.locator('.driver-active-element').boundingBox()
+          const bubble = await page.locator('.acn-tour').boundingBox()
+          return card && bubble && card.y + card.height <= bubble.y
+        })
+        .toBe(true)
+    }
     if (target === '.callout') {
       await expect(page.locator('.acn-tour')).toContainText('Se skattemelding')
-      await expect(page.locator('.acn-tour')).toContainText('det valgte inntektsåret')
+      await expect(page.locator('.acn-tour')).toContainText(
+        'tallene du skal føre for det valgte inntektsåret',
+      )
       await expect(button(page, 'Se skattemelding')).toBeInViewport({ ratio: 1 })
+    }
+    if (target === '#page-actions') {
+      const actions = page.locator(target)
+      await expect(actions.getByLabel('Inntektsår')).toBeInViewport()
+      await expect(actions.getByRole('button', { name: 'Skriv ut / PDF' })).toBeInViewport()
+      await expect(page.locator('.acn-tour')).toContainText('lagre rapporten som PDF')
     }
     if (target === 'header .mobile') {
       await expect(page.locator('.acn-tour')).toContainText('Innsikt og verktøy')
-      await expect(page.locator('.acn-tour')).toContainText('Brukerveiledning')
+      await expect(page.locator('.acn-tour')).toContainText('Resten er valgfritt')
     }
-    await button(page, target === 'header .mobile' ? 'Ferdig' : 'Neste').click()
+    if (target === '[data-tour="simulate"]') {
+      await expect(page.locator(target).getByLabel('Antall som selges')).toBeInViewport()
+      await expect(page.locator(target).getByLabel('Kurtasje totalt · USD')).toBeInViewport()
+    }
+    if (target === '.guide-card')
+      await expect(page.locator('.acn-tour')).toContainText('guide.acnskatt.app')
+    if (target === '[data-tour="restart"]')
+      await expect(page.locator('.acn-tour')).toContainText('Start omvisning på nytt')
+    await button(page, target === '[data-tour="restart"]' ? 'Ferdig' : 'Neste').click()
   }
   await expect(page.locator('.empty-book')).toBeVisible()
   await expect(page.locator('.heroStats')).toHaveCount(0)
@@ -83,11 +116,11 @@ test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async 
 test('omvisningen følger synlig navigasjon når skjermbredden endres', async ({ page }) => {
   await page.goto(url)
   await openDemo(page)
-  for (let i = 1; i < 5; i++) await button(page, 'Neste').click()
+  for (let i = 1; i < 6; i++) await button(page, 'Neste').click()
   await expect(page.locator('nav.driver-active-element')).toBeInViewport()
   await page.setViewportSize({ width: 390, height: 844 })
   await expect(page.locator('header .mobile.driver-active-element')).toBeInViewport()
-  await button(page, 'Ferdig').click()
+  await button(page, 'Avslutt omvisning').click()
   await expect(page.locator('.acn-tour')).toHaveCount(0)
 })
 test('omvisning i liggende mobilvisning dekker ikke det fremhevede området', async ({ page }) => {
@@ -95,17 +128,25 @@ test('omvisning i liggende mobilvisning dekker ikke det fremhevede området', as
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(url)
   await openDemo(page)
-  for (let i = 1; i <= 5; i++) {
-    await expect(page.locator('.driver-popover-progress-text')).toHaveText(`${i} / 5`)
+  for (let i = 1; i <= 13; i++) {
+    await expect(page.locator('.driver-popover-progress-text')).toHaveText(`${i} / 13`)
     await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
     await expect
       .poll(async () => {
         const target = await page.locator('.driver-active-element').boundingBox()
         const bubble = await page.locator('.acn-tour').boundingBox()
-        return target && bubble && target.y + target.height <= bubble.y
+        return (
+          target && bubble && (target.y + target.height <= bubble.y || target.x + target.width <= bubble.x)
+        )
       })
       .toBe(true)
-    await button(page, i === 5 ? 'Ferdig' : 'Neste').click()
+    if (i === 11) {
+      const card = page.locator('[data-tour="simulate"]')
+      expect(
+        await card.evaluate((e) => e.scrollHeight <= e.clientHeight && e.scrollWidth <= e.clientWidth),
+      ).toBe(true)
+    }
+    await button(page, i === 13 ? 'Ferdig' : 'Neste').click()
   }
 })
 test('demo viser beregninger og skattemelding, Escape huskes', async ({ page }) => {
@@ -427,7 +468,7 @@ test('detaljert graf, husket graftype og resultat per kjøp følger valgene', as
   await page.locator('[href="#report"]').click()
   const values = page.locator('.reportrow strong')
   const [shares, wealth] = [await values.nth(0).innerText(), await values.nth(1).innerText()]
-  await page.locator('[href="#home"]').click()
+  await page.locator('nav [href="#home"]').click()
   await expect(button(page, 'Enkel')).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('.callout dd').nth(0)).toHaveText(shares)
   await expect(page.locator('.callout dd').nth(1)).toHaveText(wealth)
@@ -474,7 +515,7 @@ test('viser en kontrollert sammenligning og gjenoppretter markedsverdi', async (
   await expect(page.locator('#pay-impact')).toContainText('påvirker ikke beregningene')
   await close.click()
   await payment.click()
-  await page.locator('[href="#home"]').click()
+  await page.locator('nav [href="#home"]').click()
   await expect(page.locator('main')).toContainText('Sammenligning med sluttkurs')
   await expect(page.locator('main')).toContainText('Utbetalingsdato styrer')
   await expect(price).not.toHaveText(original!)
@@ -482,7 +523,7 @@ test('viser en kontrollert sammenligning og gjenoppretter markedsverdi', async (
   await button(page, 'Tilbakestill til standard').click()
   await expect(close).not.toBeChecked()
   await expect(payment).not.toBeChecked()
-  await page.locator('[href="#home"]').click()
+  await page.locator('nav [href="#home"]').click()
   await expect(price).toHaveText(original!)
 })
 test('samme applikasjon på en GitHub Pages-lignende undermappe', async ({ page }) => {
@@ -545,7 +586,7 @@ test('flere kjøp, V2A og trekk, deretter redigering og sletting', async ({ page
   await expect(page.locator('main')).toContainText('31.12.2029')
   await expect(page.locator('.tax-grid s')).toHaveCount(4)
   await expect(page.locator('.tax-grid')).not.toContainText('Kun i økten')
-  await expect(page.locator('.taxcards strong').first()).toContainText('0,00')
+  await expect(page.locator('.taxcards strong').first()).toHaveText('0 kr')
   await page.locator('[href="#trades"]').click()
   await button(page, 'Rediger 01.05.2023').click()
   await page.getByPlaceholder('Hele aksjer').fill('8')
@@ -554,7 +595,7 @@ test('flere kjøp, V2A og trekk, deretter redigering og sletting', async ({ page
   page.once('dialog', (d) => d.accept())
   await button(page, 'Slett').click()
   await expect(page.locator('tbody tr')).toHaveCount(1)
-  await page.locator('[href="#home"]').click()
+  await page.locator('nav [href="#home"]').click()
   await expect(page.locator('.heroStats')).toContainText('8 aksjer')
 })
 test('fem startvalg, tilbake fra tom portefølje, demo og grafvalg uavhengig av år', async ({ page }) => {
@@ -583,12 +624,20 @@ test('fem startvalg, tilbake fra tom portefølje, demo og grafvalg uavhengig av 
   const charts = page.locator('.divplots .chart')
   const original = await charts.evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))
   expect(original[0]).toMatch(/^2005 /)
-  expect(original[1]).toMatch(/^2012 /)
+  expect(original[1]).toMatch(/^2012\s+Brutto utbytte:/)
   const sum = await page.locator('.sumdiv strong').innerText()
   await page.getByLabel('Utbetalingsår').selectOption('2023')
   await expect(page.locator('main')).toContainText('Utbetalinger i 2023')
   await expect(page.locator('.sumdiv strong')).toHaveText(sum)
   expect(await charts.evaluateAll((es) => es.map((e) => e.getAttribute('aria-label')))).toEqual(original)
+  await expect(charts.last()).toHaveAttribute(
+    'aria-label',
+    /Skattepliktig utbytte: .*kr\s+Skjermet utbytte:/,
+  )
+  await charts.last().hover()
+  await expect(charts.last().locator('.tip')).toContainText(
+    /Brutto utbytte: .*kr\s+Skattepliktig utbytte: .*kr\s+Skjermet utbytte:/,
+  )
   await button(page, 'Per utbetaling').click()
   await expect(charts.first()).toHaveAttribute('aria-label', /^\d\d\.\d\d\.2005 /)
   await button(page, 'Per år').click()
@@ -603,7 +652,7 @@ test('fem startvalg, tilbake fra tom portefølje, demo og grafvalg uavhengig av 
     }
     if (route === 'shield') await expect(page.locator('main')).toContainText('Brutto utbytte')
   }
-  await page.locator('[href="#home"]').click()
+  await page.locator('.brand .logo').click()
   await expect(page.locator('.returns input[type=checkbox]')).toBeChecked()
   await button(page, 'Avslutt demo').click()
   await expect(page.locator('.welcome')).toBeVisible()
@@ -650,7 +699,7 @@ test('åpner og lagrer vanlig JSON uten midlertidig V2A', async ({ page }) => {
   const gross = await page.locator('.taxcards strong').first().innerText()
   await button(page, 'Bruk V2A 14.02.2025').click()
   await expect(page.locator('.taxcards strong').first()).not.toHaveText(gross)
-  await page.locator('[href="#home"]').click()
+  await page.locator('.brand b').click()
   await expect(after).not.toHaveText(before)
   await button(page, 'Lagre fil').click()
   await expect(page.locator('dialog')).toContainText('Safari')

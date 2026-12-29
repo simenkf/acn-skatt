@@ -22,6 +22,12 @@ En kort omvisning starter første gang du velger tom portefølje, utforsker demo
 
 Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portefølje. «Lagre fil» vises for å forklare hvordan du tar vare på porteføljen, men kan ikke brukes under omvisningen. Etterpå er du tilbake i din egen portefølje. Er den tom, vises «Slik kommer du i gang» frem til første kjøp.
 
+De fem første stegene viser veien fra porteføljefil til skattemelding. De åtte siste viser blant annet avkastning, utbytte, skjerming, kildeskatt og simulering av salg. Du trenger ikke gå inn på sidene under **Innsikt** for å fylle ut skattemeldingen.
+
+Under **Utbytte → Ditt utbytte per år** viser søylene skattepliktig og skjermet utbytte etter inntektsår. Hold pekeren over en søyle eller bruk piltastene i diagrammet for å se brutto utbytte og fordelingen. Inntektsåret kan avvike fra utbetalingsåret ved utbetaling etter nyttår. Under **Skjerming** viser diagrammet både skjerming brukt på utbytte og gevinst og det som føres videre til neste år.
+
+Under **Hjelp og veiledning → Brukerveiledning** finner du [Den komplette guiden til aksjer, skatt, skattemelding og Accenture-aksjer](https://guide.acnskatt.app). Presentasjonen åpnes i en ny fane og krever nettforbindelse. Bruk e-postknappen på kortet for å be om en kalenderinvitasjon til neste gjennomgang i Accenture.
+
 1. Velg **Start tom portefølje** for å registrere handler selv, eller **Fortsett der du slapp** for å åpne en lagret JSON-fil. Har du brukt skjermingskalkulatoren i Excel, kan du hente kjøpene med **Tidligere kalkulator**.
 2. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
 3. Legg inn alle andre kjøp og salg i samme aksjeklasse, også i andre direkte eide depoter. Registrer faktiske salg med pris og gebyr i USD. Legg inn interne flyttinger som «Flytting».

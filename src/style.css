@@ -408,6 +408,12 @@ aside {
   padding: 0 26px;
   gap: 11px;
 }
+.brand a {
+  font: inherit;
+  color: inherit;
+  gap: inherit;
+  text-decoration: none;
+}
 .brand b {
   color: var(--purple);
   margin-left: -6px;
@@ -628,9 +634,12 @@ footer svg.lucide {
 .heroStats > div > span svg {
   color: var(--purple);
 }
+.guide-card,
 .callout {
   background: var(--highlight-surface);
   border-color: color-mix(in srgb, var(--purple) 17%, var(--card));
+}
+.callout {
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -728,9 +737,6 @@ footer svg.lucide {
   color: var(--muted);
   margin: 32px 16px 25px 0;
   height: 202px;
-}
-.plot.teal {
-  --plot: var(--teal);
 }
 .scale {
   display: flex;

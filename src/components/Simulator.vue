@@ -88,7 +88,7 @@ const selling = computed(() => new Map(results.value[0]?.lines.map((l) => [l.buy
 </script>
 <template>
   <section class="stack">
-    <div class="card stack">
+    <div class="card stack" data-tour="simulate">
       <div class="between wrap">
         <h2>{{ tr('Hva skjer hvis du selger?') }}</h2>
         <span class="tag">{{ tr('Kun simulering') }}</span>
