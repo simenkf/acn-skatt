@@ -2,31 +2,55 @@
   "baseline": "2026-12-25",
   "sources": {
     "currency": {
-      "attempt": "2026-12-30",
-      "checked": "2026-12-30",
+      "attempt": "2026-12-31",
+      "checked": "2026-12-31",
       "failures": 0,
-      "latest": "2026-12-29"
+      "latest": "2026-12-30"
     },
     "rates": {
-      "attempt": "2026-12-30",
-      "checked": "2026-12-30",
+      "attempt": "2026-12-31",
+      "checked": "2026-12-31",
       "failures": 0,
       "latest": "2025"
     },
     "stock": {
-      "attempt": "2026-12-30",
-      "checked": "2026-12-30",
+      "attempt": "2026-12-31",
+      "checked": "2026-12-31",
       "failures": 0,
-      "latest": "2026-12-29"
+      "latest": "2026-12-30"
     },
     "payouts": {
-      "attempt": "2026-12-30",
-      "checked": "2026-12-30",
+      "attempt": "2026-12-31",
+      "checked": "2026-12-31",
       "failures": 0,
       "latest": "2027-02-12"
     }
   },
   "history": [
+    {
+      "day": "2026-12-31",
+      "source": "stock",
+      "entries": [
+        {
+          "name": "2026-12-30",
+          "value": 231.25,
+          "old": null
+        }
+      ],
+      "manual": false
+    },
+    {
+      "day": "2026-12-31",
+      "source": "currency",
+      "entries": [
+        {
+          "name": "2026-12-30",
+          "value": 10.0241,
+          "old": null
+        }
+      ],
+      "manual": false
+    },
     {
       "day": "2026-12-30",
       "source": "stock",
