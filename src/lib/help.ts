@@ -41,6 +41,8 @@ export const help = {
     'RSU støttes som mottatte hele aksjer med dokumentert inngangsverdi. Registrer eventuelle faktiske salg separat. Tildelinger, kontantoppgjør, opptjening, lønnsbeskatning, brøkdeler, flytting over landegrenser, arv og aksjebytter beregnes ikke. Eldre beholdninger fra før omorganiseringen i 2009 krever manuell avstemming.',
   ],
 } as const
+export const rateUrl =
+  'https://www.skatteetaten.no/satser/skjermingsrente-for-aksjer-og-enkeltpersonforetak/'
 export const sources = [
   [
     'Skattesatser for aksjer',
@@ -87,11 +89,7 @@ export const sources = [
     'Skatte-ABC',
     'https://oppslag.rettskilder.skatteetaten.no/rettskilder2/type/handboker/skatte-abc/gjeldende/skatteabc-A-5/skatteabc-A-5.050/skatteabc-A-5.067',
   ],
-  [
-    'Skjermingsrenter',
-    'Skatteetaten',
-    'https://www.skatteetaten.no/satser/skjermingsrente-for-aksjer-og-enkeltpersonforetak/',
-  ],
+  ['Skjermingsrenter', 'Skatteetaten', rateUrl],
   ['Daglige valutakurser', 'Norges Bank', 'https://www.norges-bank.no/tema/Statistikk/Valutakurser/'],
   ['Utbytter og vedtak', 'Accenture', 'https://investor.accenture.com/stock-information/dividend-history'],
   ['Ex-datoer og utbetalingsdatoer', 'Digrin', 'https://www.digrin.com/stocks/detail/ACN/'],

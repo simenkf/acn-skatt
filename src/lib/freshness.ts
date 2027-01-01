@@ -23,6 +23,7 @@ export const sourceNames = translatedLabels({
   payouts: 'Utbytte',
 })
 export const age = (d: string) => (Date.parse(today) - Date.parse(d)) / 86400000
+export const rateOverdue = (year: number) => today >= `${year + 1}-02-01`
 export function stale(data: Data) {
   const lastPay = data.div
     .map((d) => d.pay)
@@ -39,6 +40,6 @@ export function stale(data: Data) {
           .at(-1)!,
       ) > 8,
     dividends: !lastPay || age(lastPay) > 110,
-    rate: today > nowYear + '-01-31' && data.rates[nowYear - 1] === undefined,
+    rate: rateOverdue(nowYear - 1) && data.rates[nowYear - 1] === undefined,
   }
 }

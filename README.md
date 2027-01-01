@@ -53,7 +53,9 @@ Under **Kurser og satser** kan du prøve to metoder hver for seg eller samtidig.
 
 Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **Tilbakestill til standard** slår av begge bryterne uten å fjerne midlertidige verdier eller V2A-valg. Ny innlasting eller bytte av portefølje avslutter økten.
 
-Ved nyttår kan fjorårets skjermingsrente mangle selv om alle utbetalingene er registrert. Når renten er det eneste som mangler, kan du velge **Legg inn midlertidig rente** ved beregningen. Inntektsåret er forhåndsvalgt. Et anslag gjelder bare i denne økten. Kontroller resultatet med fastsatt rente før du bruker det i skattemeldingen.
+Skatteetaten publiserer normalt fjorårets skjermingsrente i løpet av januar. Når renten er det eneste som mangler, kan du velge **Legg inn midlertidig rente** ved beregningen. Inntektsåret er forhåndsvalgt. Et anslag gjelder bare i denne økten. Kontroller resultatet med fastsatt rente før du bruker det i skattemeldingen.
+
+Mangler renten fortsatt fra 1. februar, kan du følge lenken i meldingen for å sjekke om Skatteetaten har publisert den. Send gjerne en e-post til utvikleren hvis renten er publisert, men mangler i den nyeste versjonen av ACN Skatt.
 
 ## Funksjoner
 

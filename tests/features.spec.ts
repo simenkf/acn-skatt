@@ -66,6 +66,23 @@ for (const year of [2027, 2028]) {
     await expect(p.getByLabel('Inntektsår', { exact: true })).toHaveValue(String(year - 1))
   })
 }
+test('manglende skjermingsrente gir kontaktvalg fra 1. februar i Oslo', async ({ page: p }) => {
+  const year = Math.max(...Object.keys(rates).map(Number)) + 1
+  for (const overdue of [false, true]) {
+    await p.clock.setFixedTime(new Date(`${year + 1}-01-31T${overdue ? '23:00:00' : '22:59:59'}Z`))
+    await p.goto(app)
+    await open(p, book([{ ...buy, day: `${year}-01-06` }]))
+    await nav(p, 'report')
+    const notice = p
+      .locator('.notice')
+      .filter({ hasText: `Vi mangler skjermingsrenten for ${year}.` })
+      .first()
+    await expect(notice).toBeVisible()
+    await expect(notice.getByText(/i løpet av januar/)).toHaveCount(overdue ? 0 : 1)
+    await expect(notice.getByRole('link', { name: /Skatteetaten/ })).toHaveCount(overdue ? 1 : 0)
+    await expect(notice.getByRole('button', { name: /e-post til utvikleren/ })).toHaveCount(overdue ? 1 : 0)
+  }
+})
 test('utbyttegrafen beholder 2026 før og etter at skjermingsrenten kommer', async ({ page: p }) => {
   await p.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'))
   await p.goto(app)

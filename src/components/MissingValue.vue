@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import type { Gap } from '../lib/engine'
+import { rateOverdue } from '../lib/freshness'
 import { tr } from '../lib/i18n'
 import { date, labels, nowYear, today } from '../lib/model'
 import { patch, touring } from '../state'
+import RateCheck from './RateCheck.vue'
 
 defineProps<{ gap: Gap }>()
 </script>
@@ -14,6 +16,10 @@ defineProps<{ gap: Gap }>()
     <span v-else-if="gap.kind === 'rates'">
       {{ tr('Vi mangler skjermingsrenten for') }} {{ gap.key }}.
       {{ tr('Uten den kan vi ikke beregne skjermingen for aksjene du beholdt ved årsskiftet.') }}
+      <RateCheck v-if="rateOverdue(+gap.key)" />
+      <template v-else>
+        {{ tr('Skatteetaten publiserer normalt renten i løpet av januar.') }}
+      </template>
     </span>
     <span v-else-if="gap.kind === 'fx' && gap.key > today">
       {{ tr('Vi venter på USD/NOK for utbetalingsdatoen') }} {{ date(gap.key) }}.

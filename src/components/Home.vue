@@ -36,6 +36,7 @@ import Help from './Help.vue'
 import QuoteDates from './QuoteDates.vue'
 import Returns from './Returns.vue'
 import MissingValue from './MissingValue.vue'
+import RateCheck from './RateCheck.vue'
 const activeBanks = computed(() => [...current.value!.banks.values()].filter((n) => n > 0).length)
 const completeYears = computed(() => reports.value.filter((y) => y.complete).map((y) => y.y))
 const outdated = computed(() => stale(data.value))
@@ -107,7 +108,7 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
         {{ date(fx?.date) }}.</span
       >
       <span v-if="outdated.dividends">{{ tr('En nyere utbetaling kan mangle.') }}</span>
-      <span v-if="outdated.rate">{{ tr('Fjorårets skjermingsrente mangler.') }}</span>
+      <span v-if="outdated.rate">{{ tr('Fjorårets skjermingsrente mangler.') }} <RateCheck /></span>
       <span v-if="completeYears.length"
         >{{ tr('År med fullstendig tallgrunnlag') }} · {{ completeYears.join(', ') }}</span
       >
