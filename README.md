@@ -55,7 +55,7 @@ Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **T
 
 Skatteetaten publiserer normalt fjorårets skjermingsrente i løpet av januar. Når renten er det eneste som mangler, kan du velge **Legg inn midlertidig rente** ved beregningen. Inntektsåret er forhåndsvalgt. Et anslag gjelder bare i denne økten. Kontroller resultatet med fastsatt rente før du bruker det i skattemeldingen.
 
-Mangler renten fortsatt fra 1. februar, kan du følge lenken i meldingen for å sjekke om Skatteetaten har publisert den. Send gjerne en e-post til utvikleren hvis renten er publisert, men mangler i den nyeste versjonen av ACN Skatt.
+**Kurser og satser** viser en melding øverst på siden hvis fjorårets rente mangler, også når den ikke trengs i dine beregninger. Mangler renten fortsatt fra 1. februar, kan du følge lenken i meldingen for å sjekke om Skatteetaten har publisert den. Send gjerne en e-post til utvikleren hvis renten er publisert, men mangler i den nyeste versjonen av ACN Skatt.
 
 ## Funksjoner
 

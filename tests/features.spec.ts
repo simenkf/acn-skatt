@@ -83,6 +83,22 @@ test('manglende skjermingsrente gir kontaktvalg fra 1. februar i Oslo', async ({
     await expect(notice.getByRole('button', { name: /e-post til utvikleren/ })).toHaveCount(overdue ? 1 : 0)
   }
 })
+test('Kurser og satser varsler om fjorårets rente også uten aksjer ved årsskiftet', async ({ page: p }) => {
+  const year = Math.max(...Object.keys(rates).map(Number)) + 1
+  await p.clock.setFixedTime(new Date(`${year + 1}-01-15T12:00:00Z`))
+  await p.goto(app)
+  await open(p, book([{ ...buy, day: `${year + 1}-01-06` }]))
+  await nav(p, 'data')
+  const notice = p.getByText(`Vi mangler skjermingsrenten for ${year}.`)
+  await expect(notice).toBeVisible()
+  await button(p, 'Legg inn midlertidig rente').click()
+  await expect(p.locator('dialog').getByLabel('Inntektsår')).toHaveValue(String(year))
+  await p.getByLabel('Rente i prosent').fill('3,1')
+  await button(p, 'Bruk i denne økten').click()
+  await expect(notice).toHaveCount(0)
+  await button(p, 'Angre').click()
+  await expect(notice).toBeVisible()
+})
 test('utbyttegrafen beholder 2026 før og etter at skjermingsrenten kommer', async ({ page: p }) => {
   await p.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'))
   await p.goto(app)

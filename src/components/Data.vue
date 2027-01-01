@@ -10,6 +10,7 @@ import { changes, patch, data, page, gaps } from '../state'
 import { date, fmt, market, money, labels, nowYear, lastFX, year } from '../lib/model'
 import { help, sources } from '../lib/help'
 import DataLog from './DataLog.vue'
+import MissingValue from './MissingValue.vue'
 import Help from './Help.vue'
 import Methods from './Methods.vue'
 const tabs = translatedLabels({
@@ -20,6 +21,8 @@ const tabs = translatedLabels({
   fx: 'USD/NOK',
 })
 const tab = ref<keyof typeof tabs>('espp')
+const priorYear = nowYear - 1
+const otherGaps = computed(() => gaps.value.filter((gap) => gap.kind !== 'rates' || +gap.key !== priorYear))
 const yr = ref(Math.min(nowYear, year(lastFX)))
 const dates = computed(() =>
   Object.keys(data.value.fx)
@@ -74,11 +77,15 @@ const dates = computed(() =>
       <p>{{ tr('Felles tall for ACN. Klikk på blyanten for å prøve en endring.') }}</p>
       <button @click="patch(tab)"><Plus />{{ tr('Legg inn verdi') }}</button>
     </div>
+    <MissingValue
+      v-if="data.rates[priorYear] === undefined"
+      :gap="{ kind: 'rates', key: String(priorYear) }"
+    />
     <DataLog />
-    <div class="card" v-if="gaps.length">
+    <div class="card" v-if="otherGaps.length">
       <h3>{{ tr('Mangler i beregningene') }}</h3>
       <div class="flex wrap gap-top">
-        <button class="small" v-for="g in gaps" :key="g.kind + g.key" @click="patch(g.kind, g.key)">
+        <button class="small" v-for="g in otherGaps" :key="g.kind + g.key" @click="patch(g.kind, g.key)">
           {{ labels[g.kind] }} · {{ date(g.key) }} <Plus />
         </button>
       </div>
