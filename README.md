@@ -2,8 +2,6 @@
 
 ACN Skatt hjelper deg med å beregne formue, skattepliktig utbytte, gevinst og tap på Accenture-aksjer til den norske skattemeldingen. Appen passer særlig for deg som kjøper aksjer gjennom ESPP. Du kan også registrere ordinære kjøp, reinvestert utbytte, VEIP-kjøp og mottatte RSU-aksjer.
 
-Skjermingsfradraget beregnes for hver aksje. Appen holder oversikt over hvor mye skjerming som går med til utbytte og gevinst, og hvor mye som følger aksjen videre. Ta derfor med hele kjøps- og salgshistorikken, ikke bare handlene fra det siste året.
-
 Åpne [acnskatt.app](https://acnskatt.app) eller bruk den frakoblede filen `ACN-Skatt.html`. Beregningene skjer i nettleseren din. Ingen porteføljedata sendes til en server. Nettversjonen har planlagte oppdateringer av kurser og satser tirsdag til lørdag. Den frakoblede filen må du selv bytte ut for å få nye data.
 
 ## Hvordan fungerer det?
@@ -12,21 +10,21 @@ For vanlige ESPP-kjøp i UBS trenger du normalt bare kjøpsdato og antall hele a
 
 Lagre porteføljen som en privat JSON-fil. Neste gang åpner du filen, legger til nye handler og kontrollerer tallene mot årsoppgavene fra bankene dine. Husk å lagre den oppdaterte filen.
 
-På **Oversikt** kan du følge beholdningen over tid og se anslått avkastning før og etter skatt. Under **Kildeskatt** ser du blant annet hva du har spart med V2A. **Simuler salg** lar deg prøve ulike salg uten å endre porteføljen.
+På **Oversikt** kan du følge beholdningen over tid og se anslått avkastning før og etter skatt. **Skattemelding** viser alle tallene du skal føre – ferdig beregnet – og hvor du skal føre dem. Under **Kildeskatt** ser du blant annet hva du har spart med eventuelt aktivt V2A. **Simuler salg** lar deg prøve ulike salg uten å endre porteføljen. Savner du noe funksjonalitet er det bare å ta kontakt!
 
 ## Første gang
 
-**Utforsk demo** åpner et vindu med to valg. **Enkel portefølje** viser alle ti ESPP-rundene i 2022–2026, ett salg og V2A fra 2024. Skjermingen dekker hele utbyttet i 2025. **Sammensatt portefølje** viser ESPP fra 2012, VEIP-kjøp og mottatte RSU-aksjer fra 2020, to banker og flere delsalg i 2025. Bonusaksjer fra VEIP er ført som egne RSU-transaksjoner med notatet «VEIP-bonus». Demo, omvisning og import starter med forrige inntektsår, eller første kjøpsår hvis porteføljen er nyere. De bruker samme skjermingsrenter; demoen fyller ikke inn ukjente satser.
+**Utforsk demo** åpner et vindu med to valg. **Enkel portefølje** viser alle ti ESPP-rundene i 2022–2026, ett salg og V2A fra 2024. Skjermingen dekker hele utbyttet i 2025. **Sammensatt portefølje** viser ESPP fra 2012, VEIP-kjøp og mottatte RSU-aksjer fra 2020, to banker og flere delsalg i 2025. Bonusaksjer fra VEIP er ført som egne RSU-transaksjoner med notatet «VEIP-bonus».
 
 En kort omvisning starter første gang du velger tom portefølje, utforsker demoen eller fullfører en import fra startsiden. Velg **Avslutt omvisning** eller trykk Escape for å hoppe over. Nettleseren husker valget. Du kan alltid starte på nytt fra **Brukerveiledning → Start omvisning**. Åpner du en JSON-fil eller gjenoppretter et utkast, starter ingen omvisning automatisk.
 
-Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portefølje. «Lagre fil» vises for å forklare hvordan du tar vare på porteføljen, men kan ikke brukes under omvisningen. Etterpå er du tilbake i din egen portefølje. Er den tom, vises «Slik kommer du i gang» frem til første kjøp.
+Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portefølje. «Lagre fil» vises for å forklare hvordan du tar vare på porteføljen, men kan ikke brukes under demo. Starter du en tom portefølje vises «Slik kommer du i gang» frem til første kjøp.
 
-De fem første stegene viser veien fra porteføljefil til skattemelding. De åtte siste viser blant annet avkastning, utbytte, skjerming, kildeskatt og simulering av salg. Du trenger ikke gå inn på sidene under **Innsikt** for å fylle ut skattemeldingen.
+De fem første stegene i omvisningen viser veien fra porteføljefil til skattemelding. De åtte siste viser blant annet avkastning, utbytte, skjerming, kildeskatt og simulering av salg. Du trenger ikke gå inn på sidene under **Innsikt** for å fylle ut skattemeldingen.
 
 Under **Utbytte → Ditt utbytte per år** viser søylene skattepliktig og skjermet utbytte etter inntektsår. Hold pekeren over en søyle eller bruk piltastene i diagrammet for å se brutto utbytte og fordelingen. Hvis skjerming ikke kan beregnes, vises kjent brutto utbytte som en grå søyle uten skattefordeling. Inntektsåret kan avvike fra utbetalingsåret ved utbetaling etter nyttår. Under **Skjerming** viser diagrammet både skjerming brukt på utbytte og gevinst og det som føres videre til neste år.
 
-Under **Hjelp og veiledning → Brukerveiledning** finner du [Den komplette guiden til aksjer, skatt, skattemelding og Accenture-aksjer](https://guide.acnskatt.app). Presentasjonen åpnes i en ny fane og krever nettforbindelse. Bruk e-postknappen på kortet for å be om en kalenderinvitasjon til neste gjennomgang i Accenture.
+Under **Hjelp og veiledning → Brukerveiledning** finner du [Den komplette guiden til aksjer, skatt, skattemelding og Accenture-aksjer](https://guide.acnskatt.app). Presentasjonen åpnes i en ny fane. Bruk e-postknappen på kortet for å be om en kalenderinvitasjon til neste gjennomgang i Accenture.
 
 1. Velg **Start tom portefølje** for å registrere handler selv, eller **Fortsett der du slapp** for å åpne en lagret JSON-fil. Har du brukt skjermingskalkulatoren i Excel, kan du hente kjøpene med **Tidligere kalkulator**.
 2. Under **Transaksjoner → Flere ESPP-kjøp samtidig** kan du angi antall per runde i UBS. Har du allerede en kjøpsliste, kan du velge en av de to importene på startsiden eller under **Transaksjoner**.
@@ -36,7 +34,7 @@ Under **Hjelp og veiledning → Brukerveiledning** finner du [Den komplette guid
 
 ### Import av kjøp
 
-- **Tidligere kalkulator** henter kjøpsdato, antall, ticker og eventuelt notat fra arket «Transjer» i den tidligere skjermingskalkulatoren (Excel-fil).
+- **Tidligere kalkulator** henter kjøpsdato, antall, ticker og eventuelt notat fra arket «Transjer» i den tidligere skjermingskalkulatoren (Excel-fil), se [guide.acnskatt.app](https://guide.acnskatt.app).
 - **Excel eller CSV** leser kolonne A (dato) og B (antall hele aksjer) i første ark av en `.xlsx` eller to kolonner i en `.csv`. Det er valgfritt med overskrifter. Før eksempelvis `01.05.2024;12` eller `2024-05-01,12`. Du kan også bruke tabulator. Skriv antall uten punktum eller komma, for eksempel `1000`. Hvis kalkulatoren ikke kan leses, kan du kopiere bare dato og antall til en slik fil.
 - Kontroller radene før du bekrefter. Vanlige kjøpsrunder forhåndsvelges som ESPP i UBS. Datoer utenom rundene og mulige duplikater må velges manuelt. Bruk **Rediger type og bank** ved avvik. Oppgi pris eller dokumentert inngangsverdi når kjøpstypen krever det.
 
@@ -44,7 +42,7 @@ Importen foregår lokalt og leser også skjulte rader. Lagrede celleverdier bruk
 
 **Kan ikke åpne JSON-filen?** Ved feil vises et eksempel ved siden av filen. Velg **Enkel** eller **Sammensatt** for å se og laste ned den aktuelle demoporteføljen. Den sammensatte viser blant annet fordeling av et delsalg mellom kjøp fra samme dag, flytting, en utelatt kjøpsrunde og manuell bankfordeling av en utbetaling. Bruk snarveiene under eksemplet for å se de aktuelle linjene. Store filer vises som utdrag. Rett en kopi av originalen. Ved feil passord vises ikke porteføljeinnholdet. Du kan også slå opp alle feltene under **Brukerveiledning → Hva betyr feltene i JSON-filen?**
 
-### Prøv alternative beregningsmetoder
+### Prøv alternative beregningsmetoder (for spesialt interesserte)
 
 Under **Kurser og satser** kan du prøve to metoder hver for seg eller samtidig. Kortet viser hvilke valg som har betydning for porteføljen. Begge bryterne er av som standard.
 
@@ -54,8 +52,6 @@ Under **Kurser og satser** kan du prøve to metoder hver for seg eller samtidig.
 Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **Tilbakestill til standard** slår av begge bryterne uten å fjerne midlertidige verdier eller V2A-valg. Ny innlasting eller bytte av portefølje avslutter økten.
 
 Skatteetaten publiserer normalt fjorårets skjermingsrente i løpet av januar. Når renten er det eneste som mangler, kan du velge **Legg inn midlertidig rente** ved beregningen. Inntektsåret er forhåndsvalgt. Et anslag gjelder bare i denne økten. Kontroller resultatet med fastsatt rente før du bruker det i skattemeldingen.
-
-**Kurser og satser** viser en melding øverst på siden hvis fjorårets rente mangler, også når den ikke trengs i dine beregninger. Mangler renten fortsatt fra 1. februar, kan du følge lenken i meldingen for å sjekke om Skatteetaten har publisert den. Send gjerne en e-post til utvikleren hvis renten er publisert, men mangler i den nyeste versjonen av ACN Skatt.
 
 ## Funksjoner
 
@@ -99,12 +95,12 @@ npm run preview
 
 ### Hva GitHub Actions gjør
 
-| Hendelse                        | Resultat                                                                     |
-| ------------------------------- | ---------------------------------------------------------------------------- |
-| Push til `main`                 | Bygger, tester og publiserer med fellesdataene i repoet.                     |
-| Pull request                    | Bygger og tester endringene uten å publisere.                                |
+| Hendelse                         | Resultat                                                                     |
+| -------------------------------- | ---------------------------------------------------------------------------- |
+| Push til `main`                  | Bygger, tester og publiserer med fellesdataene i repoet.                     |
+| Pull request                     | Bygger og tester endringene uten å publisere.                                |
 | Tirsdag til lørdag kl. 05.27 UTC | Forsøker å oppdatere fellesdata, validerer og bygger fra den nye revisjonen. |
-| Manuell kjøring på `main`       | Du velger om fellesdata skal oppdateres før bygging.                         |
+| Manuell kjøring på `main`        | Du velger om fellesdata skal oppdateres før bygging.                         |
 
 `build` bruker Node.js fra `.nvmrc` og `npm ci`. Kommandoen `npm run check` kontrollerer formatering og fellesdata, kjører enhetstester og typesjekk og bygger begge utgaver. Deretter kjører Playwright nettlesertestene i Chromium. `deploy` publiserer innholdet i `dist/`. Du finner også HTML-filen i **Artifacts → ACN-Skatt-offline** i den aktuelle kjøringen. GitHub mottar ingen porteføljefiler fra appen.
 
@@ -112,13 +108,11 @@ Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den install
 
 ### Vedlikehold og varsler
 
-For e-post ved mislykkede kjøringer: Åpne [GitHubs varslingsinnstillinger](https://github.com/settings/notifications), velg **System → Actions → Email** og **Only notify for failed workflows**, og lagre. Ved [planlagte kjøringer](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) går varselet normalt til den som opprettet arbeidsflyten, sist endret cron-uttrykket eller aktiverte arbeidsflyten på nytt.
+**Kurser og satser → Oppdateringer** viser siste forsøk, vellykket kontroll og observasjon per kilde. Ved delvis svikt bevares tidligere tall for den aktuelle kilden. Se sammendraget i GitHub Actions og jobben `source-alert`, som får feilstatus også ved delvis svikt. Ved full svikt stopper publiseringen. Ved feil, varsles det på epost.
 
-**Kurser og satser → Oppdateringer** viser siste forsøk, vellykket kontroll og observasjon per kilde. Ved delvis svikt bevares tidligere tall for den aktuelle kilden. Se sammendraget i GitHub Actions og jobben `source-alert`, som får feilstatus også ved delvis svikt. Ved full svikt stopper publiseringen. Velg ønskede [varsler fra GitHub Actions](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) på GitHub-kontoen din. Appen sender ingen meldinger.
+Velg **Last ned frakoblet versjon** nederst på startsiden eller ved versjonsnummeret nederst på sidene i nettappen. Du finner også nedlastingen under **Min portefølje**, **Kurser og satser** og i endringsloggen. Den lokale HTML-filen er allerede frakoblet og viser status i stedet. Du kan sette repository-variabelen `ACN_PUBLIC_URL` til den fulle HTTPS-adressen for Pages-nettstedet, inkludert eventuell undermappe. Da får den frakoblede filen en frivillig lenke tilbake til nettstedet. En frakoblet kopi kontakter aldri denne adressen på egen hånd. Ved lokalt bygg kan du angi `VITE_PUBLIC_URL`. Merk: Frakoblet versjon er gjort tilgjengelig hvis du vil ha en versjon av appen på et gitt tidspukt. Den publiserte appen på acnskatt.app sender ingen data om din portefølje noe sted – alt behandles loaklt i din nettleser.
 
-Velg **Last ned frakoblet versjon** nederst på startsiden eller ved versjonsnummeret nederst på sidene i nettappen. Du finner også nedlastingen under **Min portefølje**, **Kurser og satser** og i endringsloggen. Den lokale HTML-filen er allerede frakoblet og viser status i stedet. Du kan sette repository-variabelen `ACN_PUBLIC_URL` til den fulle HTTPS-adressen for Pages-nettstedet, inkludert eventuell undermappe. Da får den frakoblede filen en frivillig lenke tilbake til nettstedet. En frakoblet kopi kontakter aldri denne adressen på egen hånd. Ved lokalt bygg kan du angi `VITE_PUBLIC_URL`.
-
-Versjonen hentes fra `package.json`. Behold 1.0.0 frem til lansering. Ved senere programutgivelser kan du bruke `npm version patch --no-git-tag-version` og oppdatere endringsloggen i `src/components/Version.vue` og oversettelsene i `src/locales/en.json`. Fellesdata og filformat versjoneres separat.
+Versjonen hentes fra `package.json`. Ved senere programutgivelser kan du bruke `npm version patch --no-git-tag-version` og oppdatere endringsloggen i `src/components/Version.vue` og oversettelsene i `src/locales/en.json`. Fellesdata og filformat versjoneres separat.
 
 ## Hva som lagres
 
@@ -130,7 +124,7 @@ Versjonen hentes fra `package.json`. Behold 1.0.0 frem til lansering. Ved senere
 
 ## Kontakt og ansvar
 
-ACN Skatt er et selvstendig prosjekt laget av Simen Keiland Fondevik. Klikk på navnet i bunnteksten for å åpne en tom e-post i ditt eget e-postprogram. Adressen settes sammen først når du klikker. Dette begrenser enkel automatisk innsamling, men kan ikke garantere at adressen forblir ukjent. Appen legger ikke ved porteføljedata. Unngå å sende personlige filer eller skattetall når du ber om hjelp, med mindre du ønsker det.
+ACN Skatt er et selvstendig prosjekt laget av Simen Keiland Fondevik. Klikk på navnet i bunnteksten for å åpne en tom e-post i ditt eget e-postprogram. Appen legger ikke ved porteføljedata. Unngå å sende personlige filer eller skattetall når du ber om hjelp, med mindre du ønsker det.
 
 Les **Ansvarsfraskrivelse** i bunnteksten eller ved tallene under **Skattemelding**. Appen er laget etter beste evne og brukes av utvikleren selv. Du må kontrollere opplysningene mot dine egne bilag og Skatteetatens veiledning.
 
@@ -142,11 +136,11 @@ Appen legger til grunn at retten til utbyttet er avklart på ex-datoen og bruker
 
 Begge metodene bruker beholdningen og bankfordelingen rett før ex-dato. Valutakurs, irsk kildeskatt, V2A og mottatt utbytte følger utbetalingsdatoen. Ved ex-dato i desember og utbetaling i januar kan utbyttet derfor stå i skattegrunnlaget for ett år og i kontantavkastningen for det neste. Mangler valutakursen, vises ikke et ferdig NOK-beløp. Ved bruk av utbetalingsdato får aksjer solgt i et tidligere år ikke ny skjerming, og bortfalt skjerming gjenbrukes ikke.
 
-1. Inngangsverdi for ESPP foreslås som snitt av høy og lav ujustert kurs på kjøpsdagen eller forrige handelsdag, omregnet til NOK. Kontroller mot arbeidsgivers fordel ved erverv. Dokumentert NOK-verdi per aksje, inkludert kostnader, går foran beregnet verdi. Rabatten er kun med i separat illustrasjon av kontantavkastning.
+1. Inngangsverdi for ESPP regnes som snitt av høy og lav ujustert kurs på kjøpsdagen eller forrige handelsdag, omregnet til NOK. Kontroller mot arbeidsgivers fordel ved erverv. Dokumentert NOK-verdi per aksje, inkludert kostnader, går foran beregnet verdi. Rabatten er kun med i separat illustrasjon av kontantavkastning.
 2. Ordinære kjøp, reinvestering og utførte VEIP-kjøp bruker faktisk pris med kostnader. RSU er avgrenset til mottatte hele aksjer med dokumentert skattemessig inngangsverdi. Registrer faktiske salg som egne handler. Kontroller brutto eller netto leveranse og eventuelt salg til dekning av skatt før registrering. Lønn, vesting og kontantoppgjør beregnes ikke.
 3. For aksjer i behold ved årsskiftet er årets skjerming (inngangsverdi per aksje + ubrukt fra før) × rente. Tidligere ubrukt pluss årets nye skjerming reduserer brutto utbytte per aksje. Resten følger den samme aksjen videre. Beregninger bruker Decimal.js med 40 signifikante sifre og avrundes for visning.
 4. Salg bruker FIFU på tvers av bankene. Når bare deler av én kjøpsdato realiseres, kan du velge fordeling mellom kjøp på den datoen. Registreringsrekkefølge er standard. Registrer handler i riktig rekkefølge. Delsalg deler transjen. Tidligere ubrukt skjerming på solgte aksjer reduserer først utbytte og deretter positiv gevinst. Resterende skjerming bortfaller. Ingen ny skjerming på solgte aksjer. Flytting påvirker bare bankfordeling.
-5. Formue er beholdning × ujustert sluttkurs ved årsskiftet × valutakurs 1. januar året etter, med siste oppgitte kurs i inntektsåret som reserve. Ingen verdsettingsrabatt eller oppjustering er trukket inn. Ved fridager brukes foregående observerte USD/NOK-kurs, maksimalt seks dager tilbake. Kontroller avvik fra årsoppgaven.
+5. Formue er beholdning × ujustert sluttkurs ved årsskiftet × valutakurs 1. januar året etter, med siste oppgitte kurs i inntektsåret som reserve. Dette er i henhold itl Skatteetatens regelverk. Ingen verdsettingsrabatt eller oppjustering er trukket inn. Ved fridager brukes foregående observerte USD/NOK-kurs, maksimalt seks dager tilbake. Kontroller avvik fra årsoppgaven.
 6. Irsk trekk anslås på brutto utbytte, med 20 % fra september 2009 til og med 2019 og 25 % fra 2020. Beløpet avrundes til cent per bank og utbetaling. Et registrert V2A-fritak gir anslått nulltrekk i angitt bank fra og med aktiveringsdatoen til og med utløpsdatoen. Appen foreslår 31. desember fem år etter aktiveringsåret. Fritaket gjelder normalt ut det femte året etter **utstedelsesåret**. Logg inn på [eCerts](https://ecerts.globetax.com/) for å kontrollere utløpsdatoen. Utbyttet fordeles etter bank rett før ex-datoen. Etter en flytting mellom ex-dato og utbetaling kan du fordele antallet manuelt på utbetalingsraden. Du kan også prøve V2A på én utbetaling bare for denne økten. Sammenlign med årsoppgavene.
 
 ## Slik leser du oversikten
@@ -157,7 +151,7 @@ Begge metodene bruker beholdningen og bankfordelingen rett før ex-dato. Valutak
 - **Før skatt med ESPP-rabatt** tar med rabatten én gang. Vi bruker registrert betaling der den finnes, ellers 15 % rabatt. Gebyrene er de samme i begge sammenligningene. RSU antas mottatt uten kontantutlegg. Ved manglende markedspris utelates sammenligningen. For porteføljer uten ESPP vises ett beløp før skatt.
 - **Etter skatt ved salg nå** bruker resultatet med rabatt og forutsetter at du selger alle gjenværende aksjer til siste kjente kurs uten nye gebyrer. Anslått irsk trekk, norsk skatt på utbytte etter skjerming og skatt på gevinst trekkes fra. Lavere skatt fra tap legges til. Vi forutsetter full utnyttelse av tapsfradragene. Skatt og tapsfradrag på tidligere salg er et eget valg. Skatt på lønnsfordeler, eventuell kostnad for V2A og norsk kreditfradrag inngår ikke.
 - **Skjerming og tap** beregnes på hver aksje. Ved tenkt salg reduserer tidligere ubrukt skjerming først årets utbytte og deretter eventuell gevinst på samme aksje. Resten faller bort. Full markedsverdi ved erverv er utgangspunktet for skattemessig inngangsverdi ved ESPP. Selv med positiv totalavkastning etter rabatt og utbytte kan noen kjøp gi fradragsberettigede tap. Hvis skattereduksjonen på tap overstiger anslått skatt, blir resultatet etter skatt høyere. Åpne «Vis regnestykket» for fordelingen.
-- **Satser** følger ordinære norske satser for personlige aksjonærer til og med 2027. Anslaget viderefører den siste satsen for senere år til koden oppdateres. For 2022 fordeles skattepliktig utbytte per deltransje forholdsmessig mellom periodene før og fra 6. oktober etter brutto utbytte i NOK. Avkastningsanslagene endrer ingen felt i «Skattemelding».
+- **Satser** følger ordinære norske satser for personlige aksjonærer til og med 2027. Anslaget viderefører den siste satsen for senere år til koden oppdateres. Sagt annerledes: skattesatsen (per nå 37,84%) er hardkodet og blir ikke dynamisk oppdatert ved innføring av nye satser for nye år. For 2022 fordeles skattepliktig utbytte per deltransje forholdsmessig mellom periodene før og fra 6. oktober etter brutto utbytte i NOK. Avkastningsanslagene endrer ingen felt i «Skattemelding».
 
 Les mer hos [Skatteetaten om aksjonærmodellen](https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/aksjer-og-verdipapirer/om/aksjonarmodellen/), [skjermingsreglene](https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/aksjer-og-verdipapirer/om/skatteregler-for-gevinsttap-ved-realisasjoner-og-aksjeutbytte/), [utenlandske aksjer](https://www.skatteetaten.no/person/skatt/hjelp-til-riktig-skatt/aksjer-og-verdipapirer/om/utenlandske-aksjer-og-andre-finansprodukter/), [valuta](https://www.skatteetaten.no/person/til-fra-norge/fra/omregning-av-utenlandsk-valuta-til-norske-kroner/) og [Irish Revenue om V2A](https://www.revenue.ie/en/companies-and-charities/dividend-withholding-tax/exemptions-for-non-residents.aspx). Appen inneholder flere direkte kildelenker.
 
@@ -171,7 +165,7 @@ Les mer hos [Skatteetaten om aksjonærmodellen](https://www.skatteetaten.no/pers
 | `src/lib/model.ts`                                 | Datoer, validering, kursoppslag og midlertidige endringer          |
 | `src/lib/inventory.ts`                             | Bankhistorikk og fordeling ved salg                                |
 | `src/lib/scenarios.ts` og `src/lib/performance.ts` | Salgssimulering, avkastning og årsoppsummering                     |
-| `src/lib/timeline.ts`                              | Markedsverdi og betalt beløp over tid                               |
+| `src/lib/timeline.ts`                              | Markedsverdi og betalt beløp over tid                              |
 | `src/lib/shortcuts.ts`                             | Hurtigtaster                                                       |
 | `src/lib/i18n.ts` og `src/locales/en.json`         | Språkvalg og engelske oversettelser, med norske tekster som nøkler |
 | `scripts/status.mjs` og `scripts/manual.mjs`       | Endringslogg for fellesdata og jobbsammendrag                      |
