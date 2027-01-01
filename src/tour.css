@@ -77,6 +77,9 @@
   }
 }
 @media (max-height: 740px) {
+  .driver-active .surface {
+    padding-bottom: 70vh;
+  }
   .driver-active .callout p {
     display: none;
   }
@@ -101,9 +104,6 @@
   }
   .driver-active-element {
     scroll-margin-top: 10px;
-  }
-  .driver-active .surface {
-    padding-bottom: 70vh;
   }
   .driver-popover.acn-tour {
     width: min(460px, calc(100vw - 32px));

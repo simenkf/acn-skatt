@@ -2,6 +2,7 @@
 // It may run on a schedule without access to any individual's portfolio.
 import { record, publishStatus } from './status.mjs'
 import { readFileSync, writeFileSync, renameSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 import { read, check, names } from './check.mjs'
 const initial = read()
 let data = structuredClone(initial)
@@ -72,7 +73,8 @@ async function rates(x) {
   )
   x.renter[y] = r
 }
-async function stock({ acn: prices, 'acn-history': history }) {
+export async function stock({ acn: prices, 'acn-history': history }, asOf = today) {
+  const latestYear = Number(asOf.slice(0, 4))
   const extra = Math.min(
     Number(Object.keys(prices.end).at(-1)),
     Number(Object.keys(prices.espp).sort().at(-1).slice(0, 4)),
@@ -82,7 +84,7 @@ async function stock({ acn: prices, 'acn-history': history }) {
     'https://query1.finance.yahoo.com/v8/finance/chart/ACN?period1=' +
     sec(start) +
     '&period2=' +
-    (sec(today) + 86400) +
+    (sec(asOf) + 86400) +
     '&interval=1d&events=div'
   const chart = JSON.parse(await fetchText(url)).chart.result[0]
   requireData(
@@ -93,18 +95,22 @@ async function stock({ acn: prices, 'acn-history': history }) {
   const p = {}
   chart.timestamp.forEach((time, i) => {
     const d = iso(time)
-    if (d >= today || ![q.low[i], q.high[i], q.close[i]].every((v) => v > 0)) return
+    if (d >= asOf || ![q.low[i], q.high[i], q.close[i]].every((v) => v > 0)) return
     const round = (v) => Number(v.toFixed(2))
     p[d] = { date: d, low: round(q.low[i]), high: round(q.high[i]), close: round(q.close[i]) }
   })
   const days = Object.keys(p).sort()
   const last = days.at(-1)
-  requireData(last && sec(today) - sec(last) < 86400 * 8, 'Ingen ferske børskurser')
+  requireData(last && sec(asOf) - sec(last) < 86400 * 8, 'Ingen ferske børskurser')
   const previous = (d) => p[days.findLast((k) => k <= d)]
   for (let y = extra; y <= latestYear; y++) {
     const final = y + '-12-31'
-    if (!prices.end[y] && final < last) {
-      const { date, close } = previous(final)
+    if (!prices.end[y] && final < asOf) {
+      // A delayed feed must not permanently turn an earlier close into the year-end price.
+      const weekday = new Date(final).getUTCDay()
+      const expected = iso(sec(final) - (weekday === 0 ? 2 : weekday === 6 ? 1 : 0) * 86400)
+      requireData(p[expected], 'Mangler forventet årssluttkurs for ACN ' + expected)
+      const { date, close } = p[expected]
       prices.end[y] = { date, close }
     }
     for (const d of [y + '-05-01', y + '-11-01'])
@@ -162,36 +168,38 @@ async function payouts(x) {
     'Ingen registrert utbetaling de siste 110 dagene',
   )
 }
-const status = JSON.parse(readFileSync('data/status.json', 'utf8'))
-const log = []
-const failures = []
-for (const [name, run] of Object.entries({ currency, rates, stock, payouts })) {
-  const next = structuredClone(data)
-  try {
-    const warning = await run(next)
-    check(next)
-    if (warning) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const status = JSON.parse(readFileSync('data/status.json', 'utf8'))
+  const log = []
+  const failures = []
+  for (const [name, run] of Object.entries({ currency, rates, stock, payouts })) {
+    const next = structuredClone(data)
+    try {
+      const warning = await run(next)
+      check(next)
+      if (warning) {
+        failures.push(name)
+        console.warn('::warning::' + warning)
+      }
+      log.push(record(status, name, data, next, today, warning || null))
+      data = next
+      console.log(name, warning ? 'Kontroller avvik' : 'OK')
+    } catch (e) {
+      console.error('::warning::' + name + ' beholdt tidligere data. ' + e.message)
       failures.push(name)
-      console.warn('::warning::' + warning)
+      log.push(record(status, name, data, data, today, e.message))
     }
-    log.push(record(status, name, data, next, today, warning || null))
-    data = next
-    console.log(name, warning ? 'Kontroller avvik' : 'OK')
-  } catch (e) {
-    console.error('::warning::' + name + ' beholdt tidligere data. ' + e.message)
-    failures.push(name)
-    log.push(record(status, name, data, data, today, e.message))
   }
+  check(data)
+  for (const name of names)
+    if (JSON.stringify(data[name]) !== JSON.stringify(initial[name])) {
+      const path = 'data/' + name + '.json'
+      writeFileSync(path + '.tmp', JSON.stringify(data[name], null, 2) + '\n')
+      renameSync(path + '.tmp', path)
+      console.log('Oppdatert', path)
+    }
+  writeFileSync('data/status.json.tmp', JSON.stringify(status, null, 2) + '\n')
+  renameSync('data/status.json.tmp', 'data/status.json')
+  publishStatus(log)
+  if (failures.length === 4 || (failures.length && process.argv.includes('--strict'))) process.exitCode = 1
 }
-check(data)
-for (const name of names)
-  if (JSON.stringify(data[name]) !== JSON.stringify(initial[name])) {
-    const path = 'data/' + name + '.json'
-    writeFileSync(path + '.tmp', JSON.stringify(data[name], null, 2) + '\n')
-    renameSync(path + '.tmp', path)
-    console.log('Oppdatert', path)
-  }
-writeFileSync('data/status.json.tmp', JSON.stringify(status, null, 2) + '\n')
-renameSync('data/status.json.tmp', 'data/status.json')
-publishStatus(log)
-if (failures.length === 4 || (failures.length && process.argv.includes('--strict'))) process.exitCode = 1

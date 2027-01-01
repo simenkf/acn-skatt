@@ -16,7 +16,7 @@ På **Oversikt** kan du følge beholdningen over tid og se anslått avkastning f
 
 ## Første gang
 
-**Utforsk demo** åpner et vindu med to valg. **Enkel portefølje** viser alle ti ESPP-rundene i 2022–2026, ett salg og V2A fra 2024. Skjermingen dekker hele utbyttet i 2025. **Sammensatt portefølje** viser ESPP fra 2012, VEIP-kjøp og mottatte RSU-aksjer fra 2020, to banker og flere delsalg i 2025. Bonusaksjer fra VEIP er ført som egne RSU-transaksjoner med notatet «VEIP-bonus». Begge starter med inntektsåret 2025 og bruker samme skjermingsrenter som en vanlig portefølje.
+**Utforsk demo** åpner et vindu med to valg. **Enkel portefølje** viser alle ti ESPP-rundene i 2022–2026, ett salg og V2A fra 2024. Skjermingen dekker hele utbyttet i 2025. **Sammensatt portefølje** viser ESPP fra 2012, VEIP-kjøp og mottatte RSU-aksjer fra 2020, to banker og flere delsalg i 2025. Bonusaksjer fra VEIP er ført som egne RSU-transaksjoner med notatet «VEIP-bonus». Demo, omvisning og import starter med forrige inntektsår, eller første kjøpsår hvis porteføljen er nyere. De bruker samme skjermingsrenter; demoen fyller ikke inn ukjente satser.
 
 En kort omvisning starter første gang du velger tom portefølje, utforsker demoen eller fullfører en import fra startsiden. Velg **Avslutt omvisning** eller trykk Escape for å hoppe over. Nettleseren husker valget. Du kan alltid starte på nytt fra **Brukerveiledning → Start omvisning**. Åpner du en JSON-fil eller gjenoppretter et utkast, starter ingen omvisning automatisk.
 
@@ -24,7 +24,7 @@ Omvisningen viser alltid eksempeltall, også når du har åpnet din egen portef�
 
 De fem første stegene viser veien fra porteføljefil til skattemelding. De åtte siste viser blant annet avkastning, utbytte, skjerming, kildeskatt og simulering av salg. Du trenger ikke gå inn på sidene under **Innsikt** for å fylle ut skattemeldingen.
 
-Under **Utbytte → Ditt utbytte per år** viser søylene skattepliktig og skjermet utbytte etter inntektsår. Hold pekeren over en søyle eller bruk piltastene i diagrammet for å se brutto utbytte og fordelingen. Inntektsåret kan avvike fra utbetalingsåret ved utbetaling etter nyttår. Under **Skjerming** viser diagrammet både skjerming brukt på utbytte og gevinst og det som føres videre til neste år.
+Under **Utbytte → Ditt utbytte per år** viser søylene skattepliktig og skjermet utbytte etter inntektsår. Hold pekeren over en søyle eller bruk piltastene i diagrammet for å se brutto utbytte og fordelingen. Hvis skjerming ikke kan beregnes, vises kjent brutto utbytte som en grå søyle uten skattefordeling. Inntektsåret kan avvike fra utbetalingsåret ved utbetaling etter nyttår. Under **Skjerming** viser diagrammet både skjerming brukt på utbytte og gevinst og det som føres videre til neste år.
 
 Under **Hjelp og veiledning → Brukerveiledning** finner du [Den komplette guiden til aksjer, skatt, skattemelding og Accenture-aksjer](https://guide.acnskatt.app). Presentasjonen åpnes i en ny fane og krever nettforbindelse. Bruk e-postknappen på kortet for å be om en kalenderinvitasjon til neste gjennomgang i Accenture.
 
@@ -53,6 +53,8 @@ Under **Kurser og satser** kan du prøve to metoder hver for seg eller samtidig.
 
 Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **Tilbakestill til standard** slår av begge bryterne uten å fjerne midlertidige verdier eller V2A-valg. Ny innlasting eller bytte av portefølje avslutter økten.
 
+Ved nyttår kan fjorårets skjermingsrente mangle selv om alle utbetalingene er registrert. Når renten er det eneste som mangler, kan du velge **Legg inn midlertidig rente** ved beregningen. Inntektsåret er forhåndsvalgt. Et anslag gjelder bare i denne økten. Kontroller resultatet med fastsatt rente før du bruker det i skattemeldingen.
+
 ## Funksjoner
 
 - Klikk på versjonen på startsiden eller nederst på hver side for å lese endringsloggen. Bytt språk med **EN** eller **NO**. Nettleseren husker språk, tema og graftype hvis lokal lagring er tilgjengelig. Filen har samme format på begge språk.
@@ -72,6 +74,8 @@ Valgene vises i appen og på utskriften, men lagres ikke i porteføljefilen. **T
 Bruk Node.js 26 LTS og npm. Med nvm kan du kjøre `nvm install` fra prosjektmappen for å bruke samme hovedversjon som GitHub Actions (`.nvmrc`). Kjør kommandoene fra mappen som inneholder `package.json`.
 
 `npm run typecheck` kjører TypeScript 7 for TypeScript-filene og `vue-tsc` for Vue-komponentene. Sistnevnte trenger fortsatt TypeScript 6-API-et, så begge versjonene er installert.
+
+Testene bruker normalt 26. desember 2026 som fast referansedato, slik at historiske testdata ikke endrer betydning ved nyttår. Egne regresjonstester overstyrer datoen for å kontrollere årsskifter og manglende satser.
 
 ```sh
 npm ci
@@ -105,6 +109,8 @@ npm run preview
 Bare `refresh` ber om `contents: write` med GitHubs innebygde token. Den installerer ingen npm-pakker. Jobben lagrer endringer i `data/acn.json`, `data/acn-history.json`, `data/usd.json`, `data/renter.json`, `data/utbytter.json` og `data/status.json`. Du trenger ingen egne API-nøkler for denne arbeidsflyten. Kjør `git pull --ff-only` før du starter lokale endringer, siden oppdateringene kan ha lagt til nye commits. Kjøringene følger dagen etter hver amerikanske handelsdag, fordi skriptet hopper over kurser fra inneværende dato. Lørdagens kjøring henter dermed fredagens sluttkurs. Hvis reglene for `main` blokkerer direkte skriving, kan du kjøre `npm run data:update` lokalt og sende endringene i `data/` i en pull request. GitHub [kan deaktivere planlagte kjøringer](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) etter 60 dager uten aktivitet i et offentlig repo.
 
 ### Vedlikehold og varsler
+
+For e-post ved mislykkede kjøringer: Åpne [GitHubs varslingsinnstillinger](https://github.com/settings/notifications), velg **System → Actions → Email** og **Only notify for failed workflows**, og lagre. Ved [planlagte kjøringer](https://docs.github.com/en/actions/concepts/workflows-and-actions/notifications-for-workflow-runs) går varselet normalt til den som opprettet arbeidsflyten, sist endret cron-uttrykket eller aktiverte arbeidsflyten på nytt.
 
 **Kurser og satser → Oppdateringer** viser siste forsøk, vellykket kontroll og observasjon per kilde. Ved delvis svikt bevares tidligere tall for den aktuelle kilden. Se sammendraget i GitHub Actions og jobben `source-alert`, som får feilstatus også ved delvis svikt. Ved full svikt stopper publiseringen. Velg ønskede [varsler fra GitHub Actions](https://docs.github.com/en/subscriptions-and-notifications/how-tos/managing-github-actions-notifications) på GitHub-kontoen din. Appen sender ingen meldinger.
 

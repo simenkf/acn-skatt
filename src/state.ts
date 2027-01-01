@@ -22,7 +22,7 @@ import {
 import { bankHistory, bankNames } from './lib/inventory'
 import { diagnose } from './lib/diagnostics'
 import { examples, type ExampleMode } from './lib/examples'
-import { calculate } from './lib/engine'
+import { calculate, uniqueGaps } from './lib/engine'
 import { deduction, shareRate } from './lib/estimates'
 import {
   deserialize,
@@ -51,7 +51,6 @@ export type Page = keyof typeof pages
 export const entered = ref(false)
 export const tourRequested = ref(false)
 export const touring = ref(false)
-const demoYear = 2025
 const portfolio = shallowRef<Book>(blank())
 const tourExample = shallowRef<Book>(examples.full.portfolio)
 const patches = shallowRef<Patch[]>([])
@@ -156,6 +155,9 @@ export const data = computed(() => {
   return paymentMode.value ? { ...values, dividendDate: 'pay' as const } : values
 })
 export const reports = computed(() => calculate(book.value, data.value))
+export const gaps = computed(() => uniqueGaps(reports.value))
+export const missing = computed(() => gaps.value.filter((g) => g.kind !== 'rates' || +g.key < nowYear))
+export const missingTaxInputs = computed(() => missing.value.filter((g) => g.kind !== 'end'))
 export const dividendCount = computed(
   () =>
     reports.value
@@ -165,7 +167,7 @@ export const dividendCount = computed(
 export const deductions = computed(() =>
   reports.value.flatMap((r) => r.received.map((p) => deduction(p, book.value, temporaryV2A.value))),
 )
-export const selected = tourSetting(ref(nowYear - 1), () => demoYear)
+export const selected = tourSetting(ref(nowYear - 1), () => nowYear - 1)
 export const current = computed(() => reports.value.at(-1))
 export const report = computed(() => reports.value.find((r) => r.y === selected.value) ?? current.value)
 export const has = computed(() => !!book.value.trades.length)
@@ -320,7 +322,6 @@ export function reset(example?: ExampleMode) {
   tourExample.value = example ? sample : examples.full.portfolio
   load(sample)
   isDemo.value = !!example
-  if (example) selected.value = demoYear
   tourRequested.value = true
 }
 export function exitPortfolio() {

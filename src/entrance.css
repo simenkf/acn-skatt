@@ -638,7 +638,7 @@ button.demo-option > .lucide {
   font-size: 0.87rem;
   color: var(--muted);
 }
-.plot-legend > span:last-child .dot {
+.plot-legend > span:nth-child(2) .dot {
   background: var(--teal);
 }
 .chart .tip.breakdown {

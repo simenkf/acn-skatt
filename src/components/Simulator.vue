@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { tr } from '../lib/i18n'
 import { computed, ref } from 'vue'
-import { book, data, current, ordered } from '../state'
+import { book, data, current, ordered, missingTaxInputs } from '../state'
+import MissingValue from './MissingValue.vue'
 import { amount, quantity, fmt, kr, date, nowYear, today, end, exchange, type Trade } from '../lib/model'
 import type { Choice } from '../lib/inventory'
 import { lastKnownTaxYear, shareRate } from '../lib/estimates'
@@ -153,6 +154,10 @@ const selling = computed(() => new Map(results.value[0]?.lines.map((l) => [l.buy
     </div>
     <template v-if="held">
       <p v-if="error" class="notice">{{ error }}</p>
+      <MissingValue
+        v-else-if="results.includes(null) && missingTaxInputs.length === 1"
+        :gap="missingTaxInputs[0]"
+      />
       <p v-else-if="!results.length || results.includes(null)" class="notice">
         {{ tr('Kontroller valgte kjøp, historikk og manglende kurser før simulering.') }}
       </p>

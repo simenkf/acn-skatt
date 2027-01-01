@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { readFileSync } from 'node:fs'
 const { version } = JSON.parse(readFileSync(resolve('package.json'), 'utf8'))
+const rates = JSON.parse(readFileSync(resolve('data/renter.json'), 'utf8'))
 const app = pathToFileURL(resolve('artifacts/ACN-Skatt.html')).href
 const nav = (p: Page, id: string) => p.locator('nav [href="#' + id + '"]').click()
 const button = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).first()
@@ -41,6 +42,68 @@ test.beforeEach(async ({ page: p }) => {
   })
   await p.goto(app)
   await p.evaluate(() => localStorage.setItem('acn-tour-seen', '1'))
+})
+for (const year of [2027, 2028]) {
+  test(`demo og import bruker samme inntektsår etter nyttår ${year}`, async ({ page: p }) => {
+    await p.clock.setFixedTime(new Date(`${year}-01-01T12:00:00Z`))
+    for (const mode of ['simple', 'full'] as const) {
+      await p.goto(app)
+      await openDemo(p, mode)
+      await expect(p.locator('.heroStats')).toContainText(`Brutto utbytte i ${year - 1}`)
+      await nav(p, 'report')
+      await expect(p.getByLabel('Inntektsår', { exact: true })).toHaveValue(String(year - 1))
+    }
+    await p.goto(app)
+    await button(p, 'Excel eller CSV').click()
+    await p.locator('dialog input[type=file]').setInputFiles({
+      name: 'kjop.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('Dato;Antall\n2024-11-01;10\n2026-11-01;1'),
+    })
+    await button(p, 'Legg til 2 kjøp').click()
+    await expect(p.locator('.heroStats')).toContainText(`Brutto utbytte i ${year - 1}`)
+    await nav(p, 'report')
+    await expect(p.getByLabel('Inntektsår', { exact: true })).toHaveValue(String(year - 1))
+  })
+}
+test('utbyttegrafen beholder 2026 før og etter at skjermingsrenten kommer', async ({ page: p }) => {
+  await p.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'))
+  await p.goto(app)
+  await openDemo(p)
+  const missingRate = 'Vi mangler skjermingsrenten for 2026.'
+  if (rates[2026] === undefined) {
+    await expect(p.locator('.returns')).toContainText(missingRate)
+    await expect(p.locator('.net-result')).toHaveText('–')
+    for (const route of ['report', 'shield', 'simulate']) {
+      await nav(p, route)
+      await expect(p.locator('main')).toContainText(missingRate)
+      await button(p, 'Legg inn midlertidig rente').click()
+      await expect(p.locator('dialog').getByLabel('Inntektsår')).toHaveValue('2026')
+      await button(p, 'Avbryt').click()
+    }
+  }
+  await nav(p, 'div')
+  const chart = p.locator('.divplots .chart').last()
+  await expect(chart).toHaveAttribute(
+    'aria-label',
+    /2025\s+Brutto utbytte:.*2026\s+Brutto utbytte.*2027\s+Brutto utbytte:/s,
+  )
+  await chart.press('ArrowLeft')
+  await chart.press('ArrowLeft')
+  await expect(chart.locator('.tip')).toContainText('2026')
+  if (rates[2026] === undefined) {
+    await expect(chart.locator('.tip')).toContainText('fordeling mangler')
+    await expect(chart.locator('.tip')).not.toContainText('Skattepliktig utbytte')
+    await expect(p.locator('.divplots')).toContainText(missingRate)
+    await button(p, 'Legg inn midlertidig rente').click()
+    await p.getByLabel('Rente i prosent').fill('3,1')
+    await button(p, 'Bruk i denne økten').click()
+  }
+  await expect(chart).toHaveAttribute('aria-label', /2026\s+Brutto utbytte: .*kr\s+Skattepliktig utbytte:/)
+  await nav(p, 'home')
+  await expect(p.locator('.net-result')).not.toHaveText('–')
+  await nav(p, 'simulate')
+  await expect(p.locator('.sale-lots')).toBeVisible()
 })
 test('JSON-fil åpnes uten omvisning, men brukerveiledningen kan starte den', async ({ page: p }) => {
   await p.evaluate(() => localStorage.removeItem('acn-tour-seen'))
@@ -651,6 +714,36 @@ test('rapporten merker midlertidig valutakurs fra 1. januar året etter', async 
   await p.emulateMedia({ media: 'print' })
   await expect(p.locator('p.printonly')).toContainText('Midlertidige verdier')
   await expect(p.locator('.annual')).toContainText('01.01.2026')
+})
+test('utbytte over nyttår venter på betalingskurs uten å telle fremtidig kontantutbytte', async ({
+  page: p,
+}) => {
+  const payouts = JSON.parse(readFileSync(resolve('data/utbytter.json'), 'utf8'))
+  const y = Number(payouts.at(-1).pay.slice(0, 4)) + 1
+  await p.clock.setFixedTime(new Date(`${y}-12-26T12:00:00Z`))
+  await p.reload()
+  await open(p, book([{ ...buy, day: `${y}-12-01` }]))
+  await nav(p, 'data')
+  await button(p, 'Legg inn verdi').click()
+  const dialog = p.locator('dialog')
+  await dialog.locator('select').selectOption('div')
+  await dialog.getByLabel('Vedtaksdato').fill(`${y}-12-02`)
+  await dialog.getByLabel('Ex-dato').fill(`${y}-12-15`)
+  await dialog.getByLabel('Utbetalingsdato').fill(`${y + 1}-01-10`)
+  await dialog.getByLabel('USD per aksje').fill('2')
+  await dialog.locator('button.primary').click()
+  await nav(p, 'div')
+  await expect(p.locator('.divplots')).toContainText(
+    `Vi venter på USD/NOK for utbetalingsdatoen 10.01.${y + 1}`,
+  )
+  await expect(p.locator('.sumdiv')).toContainText('0 utbetalinger')
+  await nav(p, 'report')
+  await button(p, `USD/NOK · 10.01.${y + 1}`).click()
+  await dialog.getByLabel('NOK per USD').fill('10')
+  await dialog.locator('button.primary').click()
+  await expect(p.locator('.payouts')).toContainText('20,00 kr')
+  await nav(p, 'div')
+  await expect(p.locator('.sumdiv')).toContainText('0 utbetalinger')
 })
 test('tilbyr sletting av gammelt utkast ved kryptering og varsler om ny dato', async ({ page: p }) => {
   await p.evaluate((b) => localStorage.setItem('acn-skatt-v1-draft', b), JSON.stringify(book([buy])))

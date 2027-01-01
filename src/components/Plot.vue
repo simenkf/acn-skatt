@@ -10,6 +10,7 @@ const props = defineProps<{
   suffix?: string
   bars?: boolean
   totalLabel?: string
+  unsplitLabel?: string
 }>()
 const id = 'chart-' + useId()
 const focus = ref<number>()
@@ -36,6 +37,7 @@ function describe(p: Point, separator = ' ') {
     if (props.totalLabel) rows.unshift(`${props.totalLabel}: ${amount(p.v)}`)
     return [p.label, ...rows].join('\n')
   }
+  if (series && props.unsplitLabel) return [p.label, `${props.unsplitLabel}: ${amount(p.v)}`].join('\n')
   return p.label + separator + amount(p.v)
 }
 function move(e: PointerEvent) {
@@ -92,7 +94,7 @@ function move(e: PointerEvent) {
               :y="y(j ? p.v : value)"
               :width="52 / length"
               :height="100 - y(value)"
-              :fill="j ? 'var(--teal)' : 'currentColor'"
+              :fill="series && !p.parts ? 'var(--muted)' : j ? 'var(--teal)' : 'currentColor'"
               :rx="p.parts ? 0 : 0.9"
             />
           </g>
@@ -128,8 +130,8 @@ function move(e: PointerEvent) {
       <div
         v-if="cur && focus !== undefined"
         class="tip"
-        :class="{ breakdown: cur.parts }"
-        :style="{ left: cur.parts ? '50%' : 'clamp(4rem,' + x(focus) + '%,100% - 4rem)' }"
+        :class="{ breakdown: series }"
+        :style="{ left: series ? '50%' : 'clamp(4rem,' + x(focus) + '%,100% - 4rem)' }"
       >
         {{ describe(cur, ' · ') }}
       </div>
@@ -138,5 +140,8 @@ function move(e: PointerEvent) {
   <p v-else class="note">{{ tr('Ingen observasjoner i denne perioden.') }}</p>
   <div v-if="series && length" class="plot-legend flex wrap">
     <span v-for="name in series" :key="name" class="flex"><span class="dot" />{{ name }}</span>
+    <span v-if="unsplitLabel && points.some((p) => !p.parts)" class="flex"
+      ><span class="dot" style="background: var(--muted)" />{{ unsplitLabel }}</span
+    >
   </div>
 </template>

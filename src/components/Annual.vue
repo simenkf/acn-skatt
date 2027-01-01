@@ -30,6 +30,7 @@ import Plot from './Plot.vue'
 import Tax from './Tax.vue'
 import YearPicker from './YearPicker.vue'
 import Dividends from './Dividends.vue'
+import MissingValue from './MissingValue.vue'
 const dividendYear = ref(selected.value)
 const r = computed(() =>
   page.value === 'div'
@@ -196,14 +197,15 @@ async function copy(n: string, label: string) {
           }}
           <button class="link" @click="go('data')">{{ tr('Kontroller satser') }}</button></span
         >
-        <span v-if="r.gaps.length">{{
-          tr('Manglende tall vises med strek. Legg inn midlertidige verdier ved behov.')
-        }}</span>
-        <div class="flex wrap" v-if="r.gaps.length">
-          <button v-for="g in r.gaps" :key="g.kind + g.key" @click="patch(g.kind, g.key)" class="small">
-            {{ labels[g.kind] }} · {{ date(g.key) }} <ArrowUpRight />
-          </button>
-        </div>
+        <MissingValue v-if="r.gaps.length === 1 && r.y !== nowYear" :gap="r.gaps[0]" />
+        <template v-else-if="r.gaps.length">
+          <span>{{ tr('Manglende tall vises med strek. Legg inn midlertidige verdier ved behov.') }}</span>
+          <div class="flex wrap">
+            <button v-for="g in r.gaps" :key="g.kind + g.key" @click="patch(g.kind, g.key)" class="small">
+              {{ labels[g.kind] }} · {{ date(g.key) }} <ArrowUpRight />
+            </button>
+          </div>
+        </template>
       </div>
       <div class="card report-main" v-if="page === 'report'">
         <div class="between">

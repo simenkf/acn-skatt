@@ -5,7 +5,8 @@ import { computed, ref } from 'vue'
 import { data, reports } from '../state'
 import { today, fmt, kr, date } from '../lib/model'
 import { dividendsByYear } from '../lib/estimates'
-import { total } from '../lib/engine'
+import { total, uniqueGaps } from '../lib/engine'
+import MissingValue from './MissingValue.vue'
 import NextDividend from './NextDividend.vue'
 import Plot from './Plot.vue'
 const perPayment = ref(false)
@@ -24,11 +25,24 @@ const company = computed(() =>
 const held = computed(() => reports.value.filter((a) => a.lines.length || a.received.length))
 const amounts = computed(() =>
   held.value.flatMap((a) => {
-    if (!a.gross || !a.net || !a.used) return []
-    return [{ label: String(a.y), v: +a.gross, parts: [+a.net, +a.used] as const }]
+    if (!a.gross) return []
+    return [
+      {
+        label: String(a.y),
+        v: +a.gross,
+        parts: a.net && a.used ? ([+a.net, +a.used] as const) : undefined,
+      },
+    ]
   }),
 )
-const missingSplit = computed(() => amounts.value.length !== held.value.length)
+const missingSplit = computed(() => amounts.value.some((a) => !a.parts))
+const missingGross = computed(() => held.value.filter((a) => !a.gross))
+const missingFx = computed(() => [
+  ...new Set(missingGross.value.flatMap((a) => a.payouts.filter((p) => !p.fx).map((p) => p.pay))),
+])
+const splitGaps = computed(() =>
+  uniqueGaps(held.value.filter((a) => a.gross && !a.net)).filter((g) => g.kind !== 'end'),
+)
 const gross = computed(() => total(held.value.map((a) => a.receivedGross)))
 const events = computed(() => held.value.flatMap((a) => a.received))
 const usd = computed(() => total(events.value.map((d) => d.dollars)))
@@ -85,15 +99,24 @@ const usd = computed(() => total(events.value.map((d) => d.dollars)))
         :suffix="tr('kr')"
         :series="[tr('Skattepliktig utbytte'), tr('Skjermet utbytte')]"
         :total-label="tr('Brutto utbytte')"
+        :unsplit-label="tr('Brutto utbytte · fordeling mangler')"
       />
-      <p v-else-if="!missingSplit" class="calcbox">
+      <p v-else-if="!missingSplit && !missingGross.length" class="calcbox">
         {{
           events.length
             ? tr('Vi mangler valutakurs for å vise beløpene i kroner.')
             : tr('Du har ennå ingen utbetalinger å vise.')
         }}
       </p>
-      <small v-if="missingSplit">{{ tr('År uten beregnet skjerming eller utbytte er utelatt.') }}</small>
+      <MissingValue v-if="splitGaps.length === 1" :gap="splitGaps[0]" />
+      <small v-else-if="missingSplit">{{
+        tr('År uten beregnet skjerming viser brutto utbytte uten fordeling.')
+      }}</small>
+      <small v-if="missingGross.length">
+        {{ tr('År uten kjent brutto utbytte i NOK er utelatt:') }}
+        {{ missingGross.map((a) => a.y).join(', ') }}.
+      </small>
+      <MissingValue v-if="missingFx.length === 1" :gap="{ kind: 'fx', key: missingFx[0] }" />
       <small>{{
         tr('Inntektsåret kan avvike fra utbetalingsåret når utbyttet betales etter nyttår.')
       }}</small>

@@ -20,6 +20,8 @@ Kurs per ESPP-runde er (høy + lav) / 2. Dette samsvarer med planens markedsverd
 
 `acn-history.json` inneholder ujustert sluttkurs for hver handelsdag og brukes bare i den detaljerte grafen på Oversikt. Skatteberegningene bruker fortsatt `acn.json`. Kontrollen krever at historikken er uten hull, slutter på samme dag som `latest` og stemmer med ESPP- og årssluttkursene innenfor 1 prosent. Avviker kilden mer enn dette fra lagret historikk, for eksempel etter en aksjesplitt, beholdes alle gamle aksjekurser til avviket er vurdert. Dagskursene føres ikke i endringsloggen.
 
+Første oppdatering etter nyttår krever sluttkursen fra 31. desember, eller fredagen før hvis datoen faller i en helg. Den venter ikke på en handel i det nye året. Mangler forventet kurs, beholdes tidligere data og kilden varsles for kontroll. Ved ekstraordinær børsstenging må datoen kontrolleres manuelt. Skjermingsrenten hentes først når Skatteetaten har fastsatt den; manglende rente erstattes ikke med fjorårets sats.
+
 Kjøpsdato velges blant 1. mai og 1. november fra og med 2003, samt to historiske datoer i 2002. Se [historisk plandokument](https://www.sec.gov/Archives/edgar/data/1134538/000095013703006049/c80848exv99w3.htm). Kjøpsdato kan være en helgedag selv om kursen gjelder foregående fredag. Valuta beregnes separat. USD/NOK brukes direkte hvis den finnes. Bare helg og kjente norske fridager gir tilbakefall til tidligere valutakurs. Kontroller de viste kursdatoene ved avvik.
 
 ### Utbytte

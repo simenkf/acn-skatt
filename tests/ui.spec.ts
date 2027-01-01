@@ -5,6 +5,9 @@ import { readFile } from 'node:fs/promises'
 import { zipSync, strToU8 } from 'fflate'
 const url = pathToFileURL(resolve('artifacts/ACN-Skatt.html')).href
 const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).first()
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-26T12:00:00Z'))
+})
 async function openDemo(page: Page, mode: 'simple' | 'full' = 'full') {
   await page.locator('button.choice.demo').click()
   await page.locator(`[data-demo="${mode}"]`).click()
@@ -46,73 +49,77 @@ test('Vipps-nummer vises bare etter et brukerklikk i bunnteksten', async ({ page
   await expect(dialog).toHaveCount(0)
   expect(await page.content()).not.toContain(formatted)
 })
-test('tom portefølje viser hele omvisningen med eksempeltall på mobil', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 720 })
-  await page.goto(url)
-  await button(page, 'Start tom portefølje').click()
-  for (const target of [
-    '[data-tour="save"]',
-    '.trade-actions',
-    '.heroStats',
-    '.callout',
-    '#page-actions',
-    'header .mobile',
-    '.return-values',
-    '.sumdiv',
-    '.report-sums .card',
-    '.taxcards',
-    '[data-tour="simulate"]',
-    '.guide-card',
-    '[data-tour="restart"]',
-  ]) {
-    await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
-    await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
-    if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('773 aksjer')
-    if (['.return-values', '.report-sums .card', '.guide-card'].includes(target)) {
-      await expect
-        .poll(async () => {
-          const card = await page.locator('.driver-active-element').boundingBox()
-          const bubble = await page.locator('.acn-tour').boundingBox()
-          return card && bubble && card.y + card.height <= bubble.y
-        })
-        .toBe(true)
+for (const year of [2026, 2027])
+  test(`tom portefølje viser hele omvisningen med eksempeltall på mobil i ${year}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(`${year}-${year === 2026 ? '12-26' : '01-01'}T12:00:00Z`))
+    await page.setViewportSize({ width: 375, height: 720 })
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await page.goto(url)
+    await button(page, 'Start tom portefølje').click()
+    for (const target of [
+      '[data-tour="save"]',
+      '.trade-actions',
+      '.heroStats',
+      '.callout',
+      '#page-actions',
+      'header .mobile',
+      '.return-values',
+      '.sumdiv',
+      '.report-sums .card',
+      '.taxcards',
+      '[data-tour="simulate"]',
+      '.guide-card',
+      '[data-tour="restart"]',
+    ]) {
+      await expect(page.locator(target + '.driver-active-element')).toBeInViewport()
+      await expect(page.locator('.acn-tour')).toBeInViewport({ ratio: 1 })
+      if (target === '.heroStats') await expect(page.locator('.heroStats')).toContainText('773 aksjer')
+      if (['.return-values', '.report-sums .card', '.guide-card'].includes(target)) {
+        await expect
+          .poll(async () => {
+            const card = await page.locator('.driver-active-element').boundingBox()
+            const bubble = await page.locator('.acn-tour').boundingBox()
+            return card && bubble && card.y + card.height <= bubble.y
+          })
+          .toBe(true)
+      }
+      if (target === '.callout') {
+        await expect(page.locator('.acn-tour')).toContainText('Se skattemelding')
+        await expect(page.locator('.acn-tour')).toContainText(
+          'tallene du skal føre for det valgte inntektsåret',
+        )
+        await expect(button(page, 'Se skattemelding')).toBeInViewport({ ratio: 1 })
+      }
+      if (target === '#page-actions') {
+        const actions = page.locator(target)
+        await expect(actions.getByLabel('Inntektsår')).toBeInViewport()
+        await expect(actions.getByLabel('Inntektsår')).toHaveValue(String(year - 1))
+        await expect(actions.getByRole('button', { name: 'Skriv ut / PDF' })).toBeInViewport()
+        await expect(page.locator('.acn-tour')).toContainText('lagre rapporten som PDF')
+      }
+      if (target === 'header .mobile') {
+        await expect(page.locator('.acn-tour')).toContainText('Innsikt og verktøy')
+        await expect(page.locator('.acn-tour')).toContainText('Resten er valgfritt')
+      }
+      if (target === '[data-tour="simulate"]') {
+        await expect(page.locator(target).getByLabel('Antall som selges')).toBeInViewport()
+        await expect(page.locator(target).getByLabel('Kurtasje totalt · USD')).toBeInViewport()
+      }
+      if (target === '.guide-card')
+        await expect(page.locator('.acn-tour')).toContainText('guide.acnskatt.app')
+      if (target === '[data-tour="restart"]')
+        await expect(page.locator('.acn-tour')).toContainText('Start omvisning på nytt')
+      await button(page, target === '[data-tour="restart"]' ? 'Ferdig' : 'Neste').click()
     }
-    if (target === '.callout') {
-      await expect(page.locator('.acn-tour')).toContainText('Se skattemelding')
-      await expect(page.locator('.acn-tour')).toContainText(
-        'tallene du skal føre for det valgte inntektsåret',
-      )
-      await expect(button(page, 'Se skattemelding')).toBeInViewport({ ratio: 1 })
-    }
-    if (target === '#page-actions') {
-      const actions = page.locator(target)
-      await expect(actions.getByLabel('Inntektsår')).toBeInViewport()
-      await expect(actions.getByRole('button', { name: 'Skriv ut / PDF' })).toBeInViewport()
-      await expect(page.locator('.acn-tour')).toContainText('lagre rapporten som PDF')
-    }
-    if (target === 'header .mobile') {
-      await expect(page.locator('.acn-tour')).toContainText('Innsikt og verktøy')
-      await expect(page.locator('.acn-tour')).toContainText('Resten er valgfritt')
-    }
-    if (target === '[data-tour="simulate"]') {
-      await expect(page.locator(target).getByLabel('Antall som selges')).toBeInViewport()
-      await expect(page.locator(target).getByLabel('Kurtasje totalt · USD')).toBeInViewport()
-    }
-    if (target === '.guide-card')
-      await expect(page.locator('.acn-tour')).toContainText('guide.acnskatt.app')
-    if (target === '[data-tour="restart"]')
-      await expect(page.locator('.acn-tour')).toContainText('Start omvisning på nytt')
-    await button(page, target === '[data-tour="restart"]' ? 'Ferdig' : 'Neste').click()
-  }
-  await expect(page.locator('.empty-book')).toBeVisible()
-  await expect(page.locator('.heroStats')).toHaveCount(0)
-  await button(page, 'Flere ESPP-kjøp samtidig').click()
-  await expect(page.locator('dialog')).toBeVisible()
-  await page.reload()
-  await openDemo(page)
-  await expect(page.locator('.heroStats')).toBeVisible()
-  await expect(page.locator('.acn-tour')).toHaveCount(0)
-})
+    await expect(page.locator('.empty-book')).toBeVisible()
+    await expect(page.locator('.heroStats')).toHaveCount(0)
+    await button(page, 'Flere ESPP-kjøp samtidig').click()
+    await expect(page.locator('dialog')).toBeVisible()
+    await page.reload()
+    await openDemo(page)
+    await expect(page.locator('.heroStats')).toBeVisible()
+    await expect(page.locator('.acn-tour')).toHaveCount(0)
+  })
 test('omvisningen følger synlig navigasjon når skjermbredden endres', async ({ page }) => {
   await page.goto(url)
   await openDemo(page)
@@ -301,6 +308,9 @@ test('alle sider fungerer på mobil og ved større skjermbredder', async ({ page
   expect(errors).toEqual([])
 })
 test('midlertidig skjermingsrente og salg som overstiger beholdning', async ({ page }) => {
+  const rates = JSON.parse(await readFile(resolve('data/renter.json'), 'utf8'))
+  const year = Math.max(...Object.keys(rates).map(Number)) + 1
+  await page.clock.setFixedTime(new Date(`${year}-12-26T12:00:00Z`))
   await launch(page)
   await openDemo(page)
   await expect(button(page, 'Vis verdier')).toHaveCount(0)

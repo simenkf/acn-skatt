@@ -21,6 +21,7 @@ import {
   go,
   edit,
   reports,
+  missing,
   data,
   includePriorSales as prior,
 } from '../state'
@@ -34,18 +35,10 @@ import Timeline from './Timeline.vue'
 import Help from './Help.vue'
 import QuoteDates from './QuoteDates.vue'
 import Returns from './Returns.vue'
+import MissingValue from './MissingValue.vue'
 const activeBanks = computed(() => [...current.value!.banks.values()].filter((n) => n > 0).length)
 const completeYears = computed(() => reports.value.filter((y) => y.complete).map((y) => y.y))
 const outdated = computed(() => stale(data.value))
-const missing = computed(() =>
-  Array.from(
-    new Set(
-      reports.value.flatMap((a) =>
-        a.gaps.filter((g) => g.kind !== 'rates' || +g.key < nowYear).map((g) => g.kind + g.key),
-      ),
-    ),
-  ),
-)
 const chart = ref<'qty' | 'nok' | 'usd'>('nok')
 const simple = ref(false)
 try {
@@ -100,9 +93,10 @@ const discount = computed(() => returns.value?.discount ?? esppSummary(book.valu
 </script>
 <template>
   <section class="stack" v-if="current && report">
-    <div class="notice between wrap" v-if="missing.length">
+    <MissingValue v-if="missing.length === 1" :gap="missing[0]" />
+    <div class="notice between wrap" v-else-if="missing.length">
       <span
-        >{{ tr('Mangler') }} {{ missing.length }} {{ missing.length === 1 ? tr('verdi') : tr('verdier') }}
+        >{{ tr('Mangler') }} {{ missing.length }} {{ tr('verdier') }}
         {{ tr('for å beregne tidligere år eller kjøp.') }}</span
       ><button class="link" @click="go('data')">{{ tr('Se hva som mangler') }} <ArrowRight /></button>
     </div>

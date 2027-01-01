@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { base, blank, D, nowYear, today, validate, type Trade } from '../src/lib/model'
 import { bankHistory, remaining } from '../src/lib/inventory'
 import { calculate, returnEstimate } from '../src/lib/engine'
@@ -113,6 +113,40 @@ describe('Simulering og oversikt', () => {
     expect(after.after.gt(before.after)).toBe(true)
     expect(b.trades).toHaveLength(1)
     expect(data.rates).toBe(base.rates)
+  })
+
+  it('bevarer brutto utbytte etter nyttår uten å gjette fjorårets skjerming eller salgsskatt', async () => {
+    vi.setSystemTime(new Date('2026-12-31T23:00:00Z'))
+    vi.resetModules()
+    try {
+      const model = await import('../src/lib/model')
+      expect(model.today).toBe('2027-01-01')
+      expect(model.nowYear).toBe(2027)
+      const engine = await import('../src/lib/engine')
+      const scenarios = await import('../src/lib/scenarios')
+      const estimates = await import('../src/lib/estimates')
+      const b = demo()
+      const data = structuredClone(model.base)
+      delete data.rates[2026]
+      const years = engine.calculate(b, data)
+      const prior = years.find((r) => r.y === 2026)!
+      expect(years.at(-1)?.y).toBe(2027)
+      expect(prior.received).toHaveLength(4)
+      expect(prior.gross?.gt(0)).toBe(true)
+      expect(prior.net).toBeNull()
+      expect(prior.used).toBeNull()
+      expect(prior.gaps).toContainEqual({ kind: 'rates', key: '2026' })
+      expect(scenarios.saleByLot(b, data, 240, 10)).toBeNull()
+      expect(estimates.afterTax(years, D(0), D(2400), D(0))).toBeNull()
+      const assumed = model.patched([{ kind: 'rates', key: '2026', value: 3.6 }])
+      const rows = scenarios.saleByLot(b, assumed, 240, 10)!
+      const net = estimates.afterTax(engine.calculate(b, assumed), D(0), D(2400), D(0))!
+      expect(rows.reduce((sum, r) => sum.plus(r.tax), D(0)).toFixed(2)).toBe(net.saleTax.toFixed(2))
+      expect(data.rates[2026]).toBeUndefined()
+    } finally {
+      vi.setSystemTime(new Date('2026-12-26T12:00:00Z'))
+      vi.resetModules()
+    }
   })
   it('summerer valuta, pris, tildeling, rabatt, utbytte og gebyr til kontantavkastningen', () => {
     const b = {

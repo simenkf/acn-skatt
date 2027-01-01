@@ -4,7 +4,8 @@ import { computed } from 'vue'
 import type Decimal from 'decimal.js'
 import type { returnEstimate } from '../lib/engine'
 import { type afterTax, lastKnownTaxYear } from '../lib/estimates'
-import { book, reports } from '../state'
+import { book, reports, missingTaxInputs } from '../state'
+import MissingValue from './MissingValue.vue'
 import { date as displayDate, fmt, kr, nowYear } from '../lib/model'
 import Performance from './Performance.vue'
 import Help from './Help.vue'
@@ -58,7 +59,8 @@ const count = (n: number) => fmt(n, 0) + (n === 1 ? tr(' aksje') : tr(' aksjer')
         ><small>{{ hasESPP ? tr('Med ESPP-rabatt') : tr('Inkludert utbytte') }}</small>
       </div>
     </div>
-    <p v-if="!net" class="notice">
+    <MissingValue v-if="!net && missingTaxInputs.length === 1" :gap="missingTaxInputs[0]" />
+    <p v-else-if="!net" class="notice">
       {{ tr('Vi mangler grunnlag for å beregne skatt. Kontroller tidligere skjerming og kurser.') }}
     </p>
     <p v-if="hasESPP && !compare" class="note">

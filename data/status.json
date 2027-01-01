@@ -32,6 +32,18 @@
       "source": "stock",
       "entries": [
         {
+          "name": "ACN 2026",
+          "value": 234.04,
+          "old": null
+        }
+      ],
+      "manual": true
+    },
+    {
+      "day": "2027-01-01",
+      "source": "stock",
+      "entries": [
+        {
           "name": "2026-12-31",
           "value": 234.04,
           "old": null

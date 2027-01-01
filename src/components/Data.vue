@@ -6,7 +6,7 @@ import { tr, translatedLabels } from '../lib/i18n'
 
 import { ref, computed } from 'vue'
 import { Pencil, Plus, Undo2, ArrowUpRight } from '@lucide/vue'
-import { changes, patch, data, page, reports } from '../state'
+import { changes, patch, data, page, gaps } from '../state'
 import { date, fmt, market, money, labels, nowYear, lastFX, year } from '../lib/model'
 import { help, sources } from '../lib/help'
 import DataLog from './DataLog.vue'
@@ -20,16 +20,13 @@ const tabs = translatedLabels({
   fx: 'USD/NOK',
 })
 const tab = ref<keyof typeof tabs>('espp')
-const yr = ref(nowYear)
+const yr = ref(Math.min(nowYear, year(lastFX)))
 const dates = computed(() =>
   Object.keys(data.value.fx)
     .filter((d) => year(d) === yr.value)
     .sort()
     .reverse(),
 )
-const gaps = computed(() => [
-  ...new Map(reports.value.flatMap((y) => y.gaps.map((g) => [g.kind + g.key, g] as const))).values(),
-])
 </script>
 <template>
   <section class="stack" v-if="page === 'help'">

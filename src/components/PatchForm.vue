@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { tr } from '../lib/i18n'
 import { ref, watch } from 'vue'
-import { amount, end, labels, nowYear, today, type Patch } from '../lib/model'
+import { amount, end, labels, nowYear, today, year, type Patch } from '../lib/model'
 import { changes, patchTarget, close, error, data, toast } from '../state'
 import Dialog from './Dialog.vue'
 const kind = ref(patchTarget.value?.kind ?? 'rates')
@@ -97,7 +97,13 @@ function save() {
             type="date"
             v-model="id"
             min="2002-01-01"
-            :max="kind === 'div' ? end(nowYear + 1) : kind === 'fx' ? end(nowYear) : today"
+            :max="
+              kind === 'div'
+                ? end(nowYear + 1)
+                : kind === 'fx'
+                  ? end(Math.max(nowYear, year(existing || today)))
+                  : today
+            "
             required
         /></label>
         <label v-if="kind === 'div'"

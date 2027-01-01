@@ -24,6 +24,9 @@ export function total(list: Money[]) {
   return list.reduce<Money>(add, D(0))
 }
 export type Gap = { kind: Patch['kind']; key: string }
+export function uniqueGaps(reports: Report[]) {
+  return [...new Map(reports.flatMap((r) => r.gaps.map((g) => [g.kind + g.key, g] as const))).values()]
+}
 export function basis(t: Trade, data: Data): Money {
   if (t.basis) return D(t.basis)
   const usd = t.kind === 'espp' ? market(data.espp[t.day]) : t.price
